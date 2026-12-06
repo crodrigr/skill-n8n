@@ -1,0 +1,246 @@
+{
+  "name": "RAG - Consulta de conocimiento",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -800,
+        -96
+      ],
+      "id": "c0c9e27d-9c9f-4da5-a891-0556e9d9ade6",
+      "name": "When chat message received",
+      "webhookId": "1b23adcf-60c6-45b3-93df-371f71115f99"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pregunta = $json.chatInput;\n\nif (!pregunta || typeof pregunta !== 'string') {\n  throw new Error('No se recibió una pregunta válida');\n}\n\nreturn {\n  json: {\n    pregunta: pregunta.trim(),\n    texto_embedding: `Instruct: Given a technical support question, retrieve relevant troubleshooting articles.\\nQuery: ${pregunta.trim()}`\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -592,
+        -96
+      ],
+      "id": "6b896f00-a006-415a-913b-29e624bec6dc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "amazon/titan-embed-image-v1"
+            },
+            {
+              "name": "input",
+              "value": "={{ $json.texto_embedding }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        -96
+      ],
+      "id": "53d22ec9-f23b-4977-97d0-7408eff93384",
+      "name": "HTTP Request",
+      "credentials": {
+        "openRouterApi": {
+          "id": "fT4nW4uk2aO9LIM2",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://qdrant:6333/collections/base_conocimiento_2/points/search",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "vector",
+              "value": "={{ $json.data[0].embedding }}"
+            },
+            {
+              "name": "limit",
+              "value": "={{ 3 }}"
+            },
+            {
+              "name": "with_payload",
+              "value": "={{ true }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -192,
+        -96
+      ],
+      "id": "a9891781-f0e9-4ee6-9d56-15075eb4464e",
+      "name": "SearchQdrant"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pregunta = $('When chat message received').first().json.chatInput;\n\nconst resultados = $input.first().json.result || [];\n\nconst contexto = resultados.map((item, index) => {\n  const p = item.payload;\n\n  return `\nARTÍCULO ${index + 1}\nID: ${p.articulo_id}\nTÍTULO: ${p.titulo}\nCATEGORÍA: ${p.categoria}\nRELEVANCIA: ${item.score}\n\nPROBLEMA:\n${p.problema}\n\nSÍNTOMAS:\n${p.sintomas}\n\nCAUSAS:\n${p.causa}\n\nDIAGNÓSTICO:\n${p.diagnostico}\n\nSOLUCIÓN:\n${p.solucion}\n\nVALIDACIÓN:\n${p.validacion}\n\nPREVENCIÓN:\n${p.prevencion}\n`;\n}).join('\\n-------------------------\\n');\n\nreturn [{\n  json: {\n    pregunta,\n    contexto,\n    articulos_encontrados: resultados.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -96
+      ],
+      "id": "288e7fe9-5b9d-4825-8e79-aac86b0456a2",
+      "name": "PrepareContext"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "nvidia/nemotron-3-ultra-550b-a55b:free"
+            },
+            {
+              "name": "messages",
+              "value": "={{   [     {       role: \"system\",       content: \"Eres un asistente especializado en soporte técnico de TI. Responde en español. Utiliza exclusivamente la información del contexto proporcionado. No inventes procedimientos ni soluciones. Si el contexto no contiene información suficiente, indícalo claramente. Organiza las respuestas con problema, posibles causas, diagnóstico y solución. Cita los artículos utilizados mediante su ID y título.\"     },     {       role: \"user\",       content: \"CONTEXTO DE LA BASE DE CONOCIMIENTO:\\n\\n\" + $json.contexto + \"\\n\\nPREGUNTA DEL USUARIO:\\n\" + $json.pregunta     }   ] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        192,
+        -96
+      ],
+      "id": "af8cf95b-49e6-4871-87e9-393eff0e562b",
+      "name": "GenerateAnswer",
+      "credentials": {
+        "openRouterApi": {
+          "id": "fT4nW4uk2aO9LIM2",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const respuesta = $json.choices?.[0]?.message?.content;\n\nif (!respuesta) {\n  throw new Error('El modelo no generó una respuesta');\n}\n\nreturn {\n  json: {\n    respuesta\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -64
+      ],
+      "id": "59f0b797-491e-469f-a2c2-ec9c3d557368",
+      "name": "FormatResponse"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "SearchQdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PrepareContext": {
+      "main": [
+        [
+          {
+            "node": "GenerateAnswer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SearchQdrant": {
+      "main": [
+        [
+          {
+            "node": "PrepareContext",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GenerateAnswer": {
+      "main": [
+        [
+          {
+            "node": "FormatResponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f2d190bd-d0cd-4aa0-909e-80e461c32b6a",
+  "meta": {
+    "instanceId": "6fdbc82541aae8abcefc2a493e5abb02ab399f0f0ecb942a2c381631f3e21944"
+  },
+  "nodeGroups": [],
+  "id": "Ceu18LUgTRJ8cjAv",
+  "tags": []
+}

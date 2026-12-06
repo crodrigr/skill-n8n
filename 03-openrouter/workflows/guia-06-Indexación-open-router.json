@@ -1,0 +1,258 @@
+{
+  "name": "Indexación",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        -176
+      ],
+      "id": "ae66abaf-e814-4093-88dd-4341720d3dfb",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/data/documentos/documento-soporte.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -464,
+        -176
+      ],
+      "id": "e6da45e2-50ad-4435-9610-198b8729da4f",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -176
+      ],
+      "id": "d1a0bd3d-806e-41d3-9f47-9822d8352b09",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst entrada = $input.first().json;\nconst markdown = entrada.data;\n\nif (typeof markdown !== 'string' || !markdown.trim()) {\n  throw new Error('No se encontró el texto Markdown');\n}\n\n// Separar el documento en artículos\nconst bloques = markdown\n  .split(/(?=^##\\s+ART-\\d+\\b)/m)\n  .filter(bloque => /^##\\s+ART-\\d+\\b/m.test(bloque));\n\nif (bloques.length === 0) {\n  throw new Error('No se encontraron artículos');\n}\n\n// Extraer metadatos\nfunction obtenerMeta(texto, nombre) {\n  const prefijo = `**${nombre}:**`;\n  const linea = texto.split('\\n')\n    .find(l => l.trim().startsWith(prefijo));\n\n  return linea\n    ? linea.trim().slice(prefijo.length).trim()\n    : '';\n}\n\n// Extraer contenido de cada sección\nfunction obtenerSeccion(texto, nombre) {\n  const encabezado = nombre.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n\n  const regex = new RegExp(\n    '^###\\\\s+' + encabezado +\n    '\\\\s*\\\\n([\\\\s\\\\S]*?)(?=^###\\\\s+|^##\\\\s+ART-\\\\d+\\\\b|$)',\n    'mi'\n  );\n\n  const coincidencia = texto.match(regex);\n  return coincidencia ? coincidencia[1].trim() : '';\n}\n\nconst resultado = bloques.map(bloque => {\n  const encabezado = bloque.match(\n    /^##\\s+ART-(\\d+)\\.?\\s*(.+)$/m\n  );\n\n  if (!encabezado) {\n    throw new Error('Encabezado de artículo inválido');\n  }\n\n  const articulo = {\n    id: Number(obtenerMeta(bloque, 'ID') || encabezado[1]),\n    titulo: encabezado[2].trim(),\n    categoria: obtenerMeta(bloque, 'Categoría'),\n    activo: obtenerMeta(bloque, 'Activo').toLowerCase() === 'true',\n    verificado: obtenerMeta(bloque, 'Verificado').toLowerCase() === 'true',\n    problema: obtenerSeccion(bloque, 'Problema'),\n    sintomas: obtenerSeccion(bloque, 'Síntomas'),\n    causa: obtenerSeccion(bloque, 'Posibles causas'),\n    diagnostico: obtenerSeccion(bloque, 'Diagnóstico'),\n    solucion: obtenerSeccion(bloque, 'Solución'),\n    validacion: obtenerSeccion(bloque, 'Validación'),\n    prevencion: obtenerSeccion(bloque, 'Prevención'),\n    contenido: bloque.trim()\n  };\n\n  return { json: articulo };\n});\n\nreturn resultado;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -176
+      ],
+      "id": "01d7f3ee-acb2-4121-9d8b-9d9e80a6bfae",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6d76fcc2-d096-4d11-9c86-0abb3a8dddbd",
+              "leftValue": "={{\n  Number.isInteger($json.id) &&\n  $json.id > 0 &&\n  typeof $json.titulo === 'string' &&\n  $json.titulo.trim().length > 0 &&\n  typeof $json.categoria === 'string' &&\n  $json.categoria.trim().length > 0 &&\n  typeof $json.problema === 'string' &&\n  $json.problema.trim().length > 0 &&\n  typeof $json.solucion === 'string' &&\n  $json.solucion.trim().length > 0 &&\n  typeof $json.contenido === 'string' &&\n  $json.contenido.trim().length > 0 &&\n  $json.activo === true &&\n  $json.verificado === true\n}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        -176
+      ],
+      "id": "7e843170-cac9-497b-b3d4-0ba96fd83f74",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "http://qdrant:6333/collections/base_conocimiento_2/points?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        912,
+        -32
+      ],
+      "id": "674c8504-652f-4494-81b9-4d077aa279e0",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const respuesta = $json;\n\n// Recuperar el artículo original\nconst articulo = $('Code in JavaScript').item.json;\n\n// Obtener el embedding\nconst embedding = respuesta.data?.[0]?.embedding;\n\nif (!Array.isArray(embedding)) {\n  throw new Error('No se recibió un embedding válido');\n}\n\nif (embedding.length !== 1024) {\n  throw new Error(\n    `Dimensiones incorrectas: ${embedding.length}. Se esperaban 1024`\n  );\n}\n\nreturn {\n  json: {\n    points: [\n      {\n        id: articulo.id,\n        vector: embedding,\n        payload: {\n          articulo_id: articulo.id,\n          titulo: articulo.titulo,\n          categoria: articulo.categoria,\n          problema: articulo.problema,\n          sintomas: articulo.sintomas,\n          causa: articulo.causa,\n          diagnostico: articulo.diagnostico,\n          solucion: articulo.solucion,\n          validacion: articulo.validacion,\n          prevencion: articulo.prevencion,\n          contenido: articulo.contenido,\n          activo: articulo.activo,\n          verificado: articulo.verificado\n        }\n      }\n    ]\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -320
+      ],
+      "id": "cc09a0a2-672c-43a3-a6e3-66e5de889a91",
+      "name": "code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "amazon/titan-embed-image-v1"
+            },
+            {
+              "name": "input",
+              "value": "={{ $json.contenido }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        544,
+        -320
+      ],
+      "id": "b70f3771-2d4a-4aa3-9fb3-3bdeecaa4c15",
+      "name": "DataEmbeddings",
+      "credentials": {
+        "openRouterApi": {
+          "id": "fT4nW4uk2aO9LIM2",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "DataEmbeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DataEmbeddings": {
+      "main": [
+        [
+          {
+            "node": "code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f31f9034-fa91-4706-8e19-2e00671c3a9a",
+  "meta": {
+    "instanceId": "6fdbc82541aae8abcefc2a493e5abb02ab399f0f0ecb942a2c381631f3e21944"
+  },
+  "nodeGroups": [],
+  "id": "4bXelx810vFu1gLa",
+  "tags": []
+}

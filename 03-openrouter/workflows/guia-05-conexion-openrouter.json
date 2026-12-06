@@ -1,0 +1,13 @@
+{
+  "name": "05 - Probar OpenRouter",
+  "nodes": [
+    {"parameters": {}, "id": "a1", "name": "Chat Trigger", "type": "@n8n/n8n-nodes-langchain.chatTrigger", "typeVersion": 1.1, "position": [0, 0], "webhookId": "b7c1f3a2-0505-4e2a-9d41-openrouter05"},
+    {"parameters": {}, "id": "a2", "name": "Basic LLM Chain", "type": "@n8n/n8n-nodes-langchain.chainLlm", "typeVersion": 1.5, "position": [260, 0]},
+    {"parameters": {"model": "openrouter/free", "options": {}}, "id": "a3", "name": "OpenRouter Chat Model", "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter", "typeVersion": 1, "position": [260, 220]}
+  ],
+  "connections": {
+    "Chat Trigger": {"main": [[{"node": "Basic LLM Chain", "type": "main", "index": 0}]]},
+    "OpenRouter Chat Model": {"ai_languageModel": [[{"node": "Basic LLM Chain", "type": "ai_languageModel", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}
