@@ -1,0 +1,271 @@
+{
+  "name": "04-Indexar-Postgrest",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bdc2ed76-bce6-49dd-a2cc-42eba8d9a75f",
+      "name": "manualTrigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id,\n       a.titulo,\n       a.problema,\n       c.nombre AS categoria,\n       (a.activo AND a.verificado) AS publicable,\n       COALESCE(string_agg(p.orden || '. ' || p.descripcion, E'\\n' ORDER BY p.orden), '') AS solucion\nFROM articulos a\nJOIN categorias c          ON c.id = a.categoria_id\nLEFT JOIN pasos_solucion p ON p.articulo_id = a.id\nWHERE a.indexado_en IS NULL OR a.actualizado_en > a.indexado_en\nGROUP BY a.id, c.nombre\nORDER BY a.id;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c0bf88d7-b804-4b89-afb5-9edd7b8bbaf7",
+      "name": "leerArticulos",
+      "credentials": {
+        "postgres": {
+          "id": "XpjG8REme4KNvPf3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f670cdd8-4fd9-4a02-9ef7-5f267db07095",
+              "leftValue": "={{ $json.publicable }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ed84fbbe-3e77-4e8b-92c1-598a1dffef63",
+      "name": "ifPublicable"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/embed",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "nomic-embed-text"
+            },
+            {
+              "name": "input",
+              "value": "={{ \"Título: \" + $json.titulo + \"\\nCategoría: \" + $json.categoria + \"\\nProblema: \" + $json.problema + \"\\nSolución:\\n\" + $json.solucion }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "81a5275c-e1ae-4d2c-bfd1-96c34e5bd6f5",
+      "name": "embedding"
+    },
+    {
+      "parameters": {
+        "jsCode": "const articulo = $('leerArticulos').item.json;\nconst vector = $json.embeddings?.[0];\n\nif (!Array.isArray(vector) || vector.length !== 768) {\n  throw new Error('No se recibió un embedding de 768 dimensiones');\n}\n\nreturn {\n  json: {\n    points: [{\n      id: articulo.id,\n      vector,\n      payload: { categoria: articulo.categoria }\n    }]\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "092ffd12-b7b6-4bc5-baec-7f4937de7e11",
+      "name": "armarPunto"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "http://qdrant:6333/collections/base_conocimiento_bd_ollama/points?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1088,
+        -160
+      ],
+      "id": "aa6fa57d-7a48-4788-b085-f3b17d3fd803",
+      "name": "guardar"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://qdrant:6333/collections/base_conocimiento_bd_ollama/points/delete?wait=true",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"points\": [$json.id] } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        112
+      ],
+      "id": "335ee25c-8c58-4937-8917-c7b0153e7729",
+      "name": "borrarDeQdrant"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE articulos SET indexado_en = now() WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [ $('leerArticulos').item.json.id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "e6724414-205f-4d58-bbe7-586969488b63",
+      "name": "marcarIndexado",
+      "credentials": {
+        "postgres": {
+          "id": "XpjG8REme4KNvPf3",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "manualTrigger": {
+      "main": [
+        [
+          {
+            "node": "leerArticulos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "leerArticulos": {
+      "main": [
+        [
+          {
+            "node": "ifPublicable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ifPublicable": {
+      "main": [
+        [
+          {
+            "node": "embedding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "borrarDeQdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "embedding": {
+      "main": [
+        [
+          {
+            "node": "armarPunto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "armarPunto": {
+      "main": [
+        [
+          {
+            "node": "guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "guardar": {
+      "main": [
+        [
+          {
+            "node": "marcarIndexado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "borrarDeQdrant": {
+      "main": [
+        [
+          {
+            "node": "marcarIndexado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8132fd40-d717-4e27-b90b-29391a2106b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d1acaa8126994fe22c5a43a25a6885090682d81e26748248ba3e7260b16a8057"
+  },
+  "nodeGroups": [],
+  "id": "jtk7CvqLlLYyDach",
+  "tags": []
+}

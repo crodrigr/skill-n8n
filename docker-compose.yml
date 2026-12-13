@@ -44,8 +44,25 @@ services:
     depends_on:
       - ollama
       - qdrant
+  postgres:
+    image: postgres:17
+    container_name: rag-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag}
+      POSTGRES_DB: soporte
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
   ollama_data:
   qdrant_data:
   n8n_data:
+  postgres_data:
+
+
+
+

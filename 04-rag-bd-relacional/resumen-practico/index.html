@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG sobre PostgreSQL: resumen práctico</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ee;color:#1f2937;font:16px/1.55 "Segoe UI",Ubuntu,system-ui,sans-serif}
+header{background:#1f2937;color:#fff;padding:1.8rem 1rem;text-align:center}
+header h1{margin:0 0 .3rem;font-size:1.7rem}header p{margin:0;color:#cbd5e1}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e5e1d6;padding:.5rem;display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center}
+nav a{color:#1f2937;text-decoration:none;font-size:.9rem;padding:.2rem .6rem;border-radius:20px;background:#f1efe8}
+main{max-width:980px;margin:0 auto;padding:1rem}
+section{background:#fff;border:1px solid #e5e1d6;border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:1rem;scroll-margin-top:6rem}
+h2{margin:.1rem 0 .6rem;font-size:1.3rem}h3{margin:1.1rem 0 .4rem;font-size:1.05rem}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid #e5e1d6;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#f1efe8}
+code{background:#f1efe8;border-radius:4px;padding:0 .25rem;font-size:.9em}
+.codigo{position:relative;margin:.5rem 0}
+pre{background:#111827;color:#e5e7eb;border-radius:10px;padding:.9rem;overflow-x:auto;font-size:.83rem;line-height:1.45;margin:0}
+pre code{background:none;padding:0}
+.copiar{position:absolute;top:.4rem;right:.4rem;font-size:.75rem}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:.3rem .7rem;font:inherit}
+button.principal{background:#2563eb;border-color:#2563eb;color:#fff}
+.nota{border-left:6px solid #f59e0b;background:#fffbeb;padding:.6rem .9rem;border-radius:8px;margin:.6rem 0}
+.flujo{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.4rem 0}
+.flujo span{border:2px solid var(--c,#2563eb);border-radius:8px;padding:.2rem .6rem;font-size:.88rem;background:#fff}
+.flujo b{color:#9ca3af}
+details{border:1px solid #e5e1d6;border-radius:10px;padding:.5rem .8rem;margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+.lab{background:#eff6ff;border-color:#bfdbfe}
+.acciones{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.lab table{background:#fff}
+.lab td button{font-size:.8rem;padding:.1rem .45rem}
+.chip{display:inline-block;border-radius:20px;padding:0 .55rem;font-size:.8rem;background:#e5e7eb;white-space:nowrap}
+.ok{background:#dcfce7;color:#166534}.pend{background:#fef3c7;color:#92400e}.mal{background:#fee2e2;color:#991b1b}
+#registro{min-height:3.5rem;white-space:pre-wrap}
+.quiz button{margin:.2rem .3rem .2rem 0}
+.resp{font-weight:600;min-height:1.5rem}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.num{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#2563eb;color:#fff;font-size:1.05rem;margin-right:.3rem}
+.que{color:#4b5563;margin-top:0}
+.accion{margin:1rem 0 .3rem;font-weight:600}
+.nodo{border-left:4px solid #bfdbfe;padding-left:.8rem;margin:1.1rem 0}.nodo h3{margin:.2rem 0}.nodo small{color:#6b7280;font-weight:400}
+.ver{background:#f0fdf4;border-left:6px solid #22c55e;border-radius:8px;padding:.6rem .9rem;margin:1rem 0 .6rem}
+.hecho{display:inline-block;border:1px solid #cbd5e1;border-radius:8px;padding:.35rem .8rem;cursor:pointer}
+.paso.listo{border-color:#22c55e}.paso.listo .num,nav a.listo{background:#16a34a;color:#fff}
+.barra{height:10px;background:#e5e7eb;border-radius:9px;overflow:hidden}#avance{height:100%;width:0;background:#22c55e}
+.titulo{margin:1.5rem 0 .5rem}
+.extra{background:#fff;padding:.8rem 1.1rem;scroll-margin-top:6rem}.extra.lab{background:#eff6ff}
+.paso h2{display:flex;align-items:center;gap:.5rem;cursor:pointer;margin:.1rem 0}
+.paso h2 .ver-btn{margin-left:auto;font-size:.85rem;font-weight:400;white-space:nowrap}
+.paso .que{margin-bottom:0}
+details.nodo{border:0;border-left:4px solid #bfdbfe;border-radius:0;margin:.5rem 0;padding:.3rem .8rem}
+details.nodo summary{font-size:1.05rem}details.nodo[open]{border-left-color:#2563eb}
+.ruta span{display:inline-block;border:1px solid #cbd5e1;border-radius:8px;padding:0 .5rem;margin:.15rem 0;background:#f8fafc}
+body[data-motor="ollama"] .solo-openrouter,body[data-motor="openrouter"] .solo-ollama{display:none}
+.motor{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:#f1efe8;border-radius:10px;padding:.6rem .8rem}
+.motor button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+td pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:2.4rem}td .codigo{margin:.3rem 0 0}
+</style>
+</head>
+<body data-motor="ollama">
+<header>
+  <h1>🗄️ RAG sobre una base de datos relacional</h1>
+  <p>Práctica 8 · PostgreSQL + Qdrant + <span class="solo-ollama">Ollama</span><span class="solo-openrouter">OpenRouter</span> en n8n · 60 minutos</p>
+</header>
+<nav><a href="#inicio">Inicio</a><a href="#p1" data-n="1">1. Postgres</a><a href="#p2" data-n="2">2. Tablas</a><a href="#p3" data-n="3">3. Conexión</a><a href="#p4" data-n="4">4. Indexar</a><a href="#p5" data-n="5">5. Consultar</a><a href="#p6" data-n="6">6. Probar</a><a href="#problemas">🚑 Ayuda</a></nav>
+<main>
+<section id="inicio">
+<h2>👋 Empieza aquí</h2>
+<div class="motor" role="group" aria-label="Con qué modelo trabajar">
+<b>Trabajar con:</b>
+<button type="button" data-motor="ollama">🦙 Ollama (en tu PC)</button>
+<button type="button" data-motor="openrouter">☁️ OpenRouter (en la nube)</button>
+</div>
+<p><b>Vas a lograr</b> que el chat responda usando los artículos guardados en tablas SQL.</p>
+<p class="solo-ollama"><b>Necesitas</b> las Prácticas 1 a 3 (Ollama en marcha con <code>qwen2.5:3b</code> y <code>nomic-embed-text</code>). No hace falta clave ni saldo.</p><p class="solo-openrouter"><b>Necesitas</b> la Práctica 7 terminada (credencial de OpenRouter en n8n y chat funcionando).</p>
+<div class="flujo"><span>🐘 Postgres guarda los artículos</span><b>→</b><span>🎯 Qdrant encuentra cuál se parece</span><b>→</b><span>💬 El modelo redacta</span></div>
+<div class="nota solo-ollama">🏠 <b>Privado:</b> con Ollama, el texto de tus artículos y tus preguntas <b>no salen de tu PC</b>. En CPU las respuestas tardan más.</div><div class="nota solo-openrouter">🔒 El texto que indexas <b>sale de tu PC</b> hacia OpenRouter. No uses datos personales ni confidenciales.</div>
+<p>Haz los pasos <b>en orden</b>: ábrelos con <b>👁 Mostrar</b> y marca cada uno al terminar.</p>
+<div class="barra"><div id="avance"></div></div>
+<p id="cuenta"></p>
+</section>
+<section class="paso" id="p1">
+<h2><span class="num">1</span> Enciende PostgreSQL</h2>
+<p class="que">Añades la base de datos a tu entorno.</p>
+<p class="accion">Tu <code>docker-compose.yml</code> completo, con el servicio <code>postgres</code> y su volumen:</p><pre><code>version: "3.9"
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 5m
+      OLLAMA_NUM_PARALLEL: 1
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: rag-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: rag-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      TZ: America/Bogota
+      GENERIC_TIMEZONE: America/Bogota
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_RESTRICT_FILE_ACCESS_TO: /data/documentos
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./documentos:/data/documentos:ro
+    depends_on:
+      - ollama
+      - qdrant
+  postgres:
+    image: postgres:17
+    container_name: rag-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag}
+      POSTGRES_DB: soporte
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  ollama_data:
+  qdrant_data:
+  n8n_data:
+  postgres_data:</code></pre><div class="nota">🔌 <code>ports</code> es <code>PC:contenedor</code> y solo abre la base en tu PC (DBeaver, pgAdmin, <code>psql</code>). Si el <code>5432</code> está ocupado, usa <code>"127.0.0.1:5433:5432"</code>.</div><div class="nota">🔑 <code>${POSTGRES_PASSWORD:-rag}</code> significa: usa la variable del archivo <code>.env</code> y, si no existe, la contraseña es <code>rag</code>. Vale para practicar; para otra, escríbela en <code>.env</code> <b>antes del primer arranque</b>: después, la base conserva la que tenía.</div><p class="accion">En la terminal, en la carpeta del compose:</p><pre><code>docker compose up -d
+docker compose ps</code></pre>
+<div class="ver">✅ <b>Debes ver:</b> <code>rag-postgres</code> en estado <i>running</i> (o <i>Up</i>).</div>
+<label class="hecho"><input type="checkbox" data-paso="1"> Paso 1 hecho</label>
+</section>
+<section class="paso" id="p2">
+<h2><span class="num">2</span> Crea las tablas y los datos</h2>
+<p class="que">Tres tablas: categorías, artículos y pasos de solución.</p>
+<p class="accion">Guarda este archivo como <code>soporte.sql</code>:</p><details><summary>Ver y copiar <code>soporte.sql</code></summary><pre><code>CREATE TABLE categorias (
+  id     SERIAL PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE articulos (
+  id             SERIAL PRIMARY KEY,
+  categoria_id   INT  NOT NULL REFERENCES categorias(id),
+  titulo         TEXT NOT NULL,
+  problema       TEXT NOT NULL,
+  activo         BOOLEAN NOT NULL DEFAULT true,
+  verificado     BOOLEAN NOT NULL DEFAULT false,
+  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
+  indexado_en    TIMESTAMPTZ            -- NULL = nunca indexado
+);
+
+CREATE TABLE pasos_solucion (
+  articulo_id INT  NOT NULL REFERENCES articulos(id) ON DELETE CASCADE,
+  orden       INT  NOT NULL,
+  descripcion TEXT NOT NULL,
+  PRIMARY KEY (articulo_id, orden)
+);
+
+-- Marca el artículo como modificado cuando cambia su contenido
+CREATE FUNCTION marcar_articulo() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.actualizado_en := now();
+  RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_articulo
+BEFORE UPDATE OF categoria_id, titulo, problema, activo, verificado ON articulos
+FOR EACH ROW EXECUTE FUNCTION marcar_articulo();
+
+-- Lo mismo cuando cambian sus pasos
+CREATE FUNCTION marcar_por_paso() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE articulos SET actualizado_en = now()
+  WHERE id = CASE WHEN TG_OP = 'DELETE' THEN OLD.articulo_id ELSE NEW.articulo_id END;
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER trg_paso
+AFTER INSERT OR UPDATE OR DELETE ON pasos_solucion
+FOR EACH ROW EXECUTE FUNCTION marcar_por_paso();
+
+INSERT INTO categorias (nombre) VALUES ('Red'), ('Impresoras'), ('Cuentas');
+
+INSERT INTO articulos (categoria_id, titulo, problema, verificado) VALUES
+  (1, 'Wi-Fi conectado sin Internet', 'El equipo muestra la red Wi-Fi conectada pero ninguna página carga.', true),
+  (2, 'La impresora no imprime', 'Los trabajos quedan en la cola de impresión y no salen.', true),
+  (3, 'Cuenta bloqueada', 'El usuario no puede iniciar sesión tras varios intentos fallidos.', true),
+  (1, 'VPN lenta', 'La conexión por VPN funciona muy despacio.', false);
+
+INSERT INTO pasos_solucion (articulo_id, orden, descripcion) VALUES
+  (1, 1, 'Comprobar la dirección IP del equipo.'),
+  (1, 2, 'Probar con ping a 8.8.8.8 y revisar el DNS.'),
+  (1, 3, 'Renovar la IP o reiniciar el router.'),
+  (2, 1, 'Cancelar los trabajos de la cola.'),
+  (2, 2, 'Reiniciar el servicio de impresión.'),
+  (3, 1, 'Verificar la identidad del usuario.'),
+  (3, 2, 'Desbloquear la cuenta y forzar el cambio de contraseña.'),
+  (4, 1, 'Revisar el servidor VPN seleccionado.');</code></pre></details><p class="accion">Cárgalo:</p><pre><code>docker exec -i rag-postgres psql -U rag -d soporte &lt; soporte.sql
+docker exec rag-postgres psql -U rag -d soporte -c "SELECT id, titulo, verificado FROM articulos;"</code></pre>
+<div class="ver">✅ <b>Debes ver:</b> 4 artículos; los 3 primeros con <code>verificado = t</code> y el 4 con <code>f</code>.</div>
+<label class="hecho"><input type="checkbox" data-paso="2"> Paso 2 hecho</label>
+</section>
+<section class="paso" id="p3">
+<h2><span class="num">3</span> Conecta n8n y crea la colección</h2>
+<p class="que">n8n necesita entrar a Postgres, y Qdrant un lugar para los vectores.</p>
+<h3>Cómo se comunican n8n y PostgreSQL</h3><p>Los dos contenedores están en la <b>misma red de Docker Compose</b> y se llaman por el <b>nombre del servicio</b>.</p><div class="flujo"><span>📦 n8n<br><code>rag-n8n</code></span><b>── postgres:5432 ──→</b><span>🐘 PostgreSQL<br><code>rag-postgres</code></span></div><div class="flujo" style="--c:#6b7280"><span>💻 Tu PC (DBeaver)</span><b>── 127.0.0.1:5432 ──→</b><span>🐘 PostgreSQL</span></div><div class="nota">⚠️ Dentro de n8n, <code>localhost</code> es el propio n8n, no tu PC ni la base. Y aunque cambies el puerto de la PC a <code>5433</code>, n8n sigue usando <code>5432</code>.</div><p class="accion">En n8n: <b>Credentials → Add credential → Postgres</b>:</p><div class="tabla"><table><tr><th>Campo en n8n</th><th>Valor</th><th>De dónde sale</th></tr><tr><td>Host</td><td><code>postgres</code></td><td>nombre del servicio en el compose</td></tr><tr><td>Database</td><td><code>soporte</code></td><td><code>POSTGRES_DB</code></td></tr><tr><td>User</td><td><code>rag</code></td><td><code>POSTGRES_USER</code></td></tr><tr><td>Password</td><td><code>rag</code> (o la de <code>.env</code>)</td><td><code>POSTGRES_PASSWORD</code></td></tr><tr><td>Port</td><td><code>5432</code></td><td>puerto <b>del contenedor</b></td></tr><tr><td>SSL</td><td>Disable</td><td>red local de Docker</td></tr></table></div><p>Pulsa <b>Save</b>: debe decir que la conexión funciona. En los nodos <i>Postgres</i> del paso 4 y 5, elige esta credencial.</p><p class="accion">En la terminal:</p><div class="solo-ollama"><pre><code>curl -s -X PUT http://localhost:6333/collections/base_conocimiento_bd_ollama \
+  -H 'content-type: application/json' \
+  -d '{"vectors":{"size":768,"distance":"Cosine"}}'</code></pre><p>768 dimensiones porque el modelo es <code>nomic-embed-text</code>.</p></div><div class="solo-openrouter"><pre><code>curl -s -X PUT http://localhost:6333/collections/base_conocimiento_bd \
+  -H 'content-type: application/json' \
+  -d '{"vectors":{"size":1024,"distance":"Cosine"}}'</code></pre><p>1024 dimensiones porque el modelo es <code>baai/bge-m3</code>.</p></div>
+<div class="ver">✅ <b>Debes ver:</b> la credencial conecta sin error y <code>curl</code> responde <code>"status":"ok"</code>.</div>
+<label class="hecho"><input type="checkbox" data-paso="3"> Paso 3 hecho</label>
+</section>
+<section class="paso" id="p4">
+<h2><span class="num">4</span> Indexa: workflow <code>08a - Indexar desde Postgres</code></h2>
+<p class="que">Copia los artículos de Postgres al índice de Qdrant. Crea los nodos en este orden y <b>respeta los nombres</b> (van en <i>camelCase</i>, sin tildes ni espacios).</p>
+<pre><code>manualTrigger → leerArticulos → ifPublicable ─ true ─→ embedding → armarPunto → guardar ─┐
+                                             └ false → borrarDeQdrant ───────────────────┴→ marcarIndexado</code></pre><p>Abre cada nodo: muestra <b>cómo buscarlo</b> y <b>cómo configurarlo</b>. Para probar uno solo, pulsa <b>Execute step</b>.</p><details class="nodo"><summary>A. <code>manualTrigger</code> <small>Trigger</small></summary><p class="ruta"><b>Buscar:</b> <span>Lienzo vacío</span> <b>→</b> <span>Add first step</span> <b>→</b> <span><code>manual</code></span> <b>→</b> <span><b>Trigger manually</b></span></p><p>Cambia su nombre a <code>manualTrigger</code>. No hay nada más que configurar. Sirve para lanzar el workflow a mano; en producción sería <i>Schedule Trigger</i>.</p><div class="ver">El nodo queda en el lienzo (n8n lo llama <i>When clicking ‘Execute workflow’</i>).</div></details><details class="nodo"><summary>B. <code>leerArticulos</code> <small>Postgres</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> del manualTrigger</span> <b>→</b> <span><code>postgres</code></span> <b>→</b> <span><b>Postgres</b></span> <b>→</b> <span><b>Execute a SQL query</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Credential to connect with</td><td>la credencial Postgres del paso 3</td></tr><tr><td>Operation</td><td><code>Execute Query</code></td></tr><tr><td>Query</td><td>el SQL de abajo</td></tr><tr><td>Nombre del nodo</td><td><code>leerArticulos</code> (exacto, sin tilde)</td></tr></table></div><pre><code>SELECT a.id,
+       a.titulo,
+       a.problema,
+       c.nombre AS categoria,
+       (a.activo AND a.verificado) AS publicable,
+       COALESCE(string_agg(p.orden || '. ' || p.descripcion, E'\n' ORDER BY p.orden), '') AS solucion
+FROM articulos a
+JOIN categorias c          ON c.id = a.categoria_id
+LEFT JOIN pasos_solucion p ON p.articulo_id = a.id
+WHERE a.indexado_en IS NULL OR a.actualizado_en &gt; a.indexado_en
+GROUP BY a.id, c.nombre
+ORDER BY a.id;</code></pre><div class="ver">La primera vez salen <b>4 filas</b>: <code>publicable</code> es <code>true</code> en 1, 2 y 3 y <code>false</code> en el 4. Si no sale ninguna: <code>UPDATE articulos SET indexado_en = NULL;</code></div></details><details class="nodo"><summary>C. <code>ifPublicable</code> <small>If</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de leerArticulos</span> <b>→</b> <span><code>if</code></span> <b>→</b> <span><b>If</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Conditions, primer valor (modo <i>Expression</i>)</td><td><code>{{ $json.publicable }}</code></td></tr><tr><td>Operador</td><td><b>Boolean → is true</b></td></tr><tr><td>Nombre del nodo</td><td><code>ifPublicable</code></td></tr></table></div><div class="ver">3 artículos salen por <b>true</b> y 1 por <b>false</b>.</div></details><details class="nodo"><summary>D. <code>embedding</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de la salida <b>true</b> de ifPublicable</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><div class="solo-ollama"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>http://ollama:11434/api/embed</code></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>nomic-embed-text</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>input</code><br><b>Value:</b> en modo <i>Expression</i>, pega:<pre><code>{{ "Título: " + $json.titulo + "\nCategoría: " + $json.categoria + "\nProblema: " + $json.problema + "\nSolución:\n" + $json.solucion }}</code></pre></td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>embedding</code></td></tr></table></div></div><div class="solo-openrouter"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>https://openrouter.ai/api/v1/embeddings</code></td></tr><tr><td>Authentication</td><td>Predefined Credential Type</td></tr><tr><td>Credential Type</td><td>OpenRouter (tu credencial)</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>baai/bge-m3</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>input</code><br><b>Value:</b> en modo <i>Expression</i>, pega:<pre><code>{{ "Título: " + $json.titulo + "\nCategoría: " + $json.categoria + "\nProblema: " + $json.problema + "\nSolución:\n" + $json.solucion }}</code></pre></td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>embedding</code></td></tr></table></div></div><div class="ver"><span class="solo-ollama">Cada item devuelve <code>embeddings[0]</code>, una lista de 768 números.</span><span class="solo-openrouter">Cada item devuelve <code>data[0].embedding</code>, una lista de 1024 números.</span></div></details><details class="nodo"><summary>E. <code>armarPunto</code> <small>Code</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de embedding</span> <b>→</b> <span><code>code</code></span> <b>→</b> <span><b>Code</b></span> <b>→</b> <span><b>Code in JavaScript</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Mode</td><td><b>Run Once for Each Item</b></td></tr><tr><td>Language</td><td>JavaScript</td></tr><tr><td>JavaScript</td><td>borra lo que trae y pega el código de abajo</td></tr><tr><td>Nombre del nodo</td><td><code>armarPunto</code></td></tr></table></div><div class="solo-ollama"><pre><code>const articulo = $('leerArticulos').item.json;
+const vector = $json.embeddings?.[0];
+
+if (!Array.isArray(vector) || vector.length !== 768) {
+  throw new Error('No se recibió un embedding de 768 dimensiones');
+}
+
+return {
+  json: {
+    points: [{
+      id: articulo.id,
+      vector,
+      payload: { categoria: articulo.categoria }
+    }]
+  }
+};</code></pre></div><div class="solo-openrouter"><pre><code>const articulo = $('leerArticulos').item.json;
+const vector = $json.data?.[0]?.embedding;
+
+if (!Array.isArray(vector) || vector.length !== 1024) {
+  throw new Error('No se recibió un embedding de 1024 dimensiones');
+}
+
+return {
+  json: {
+    points: [{
+      id: articulo.id,
+      vector,
+      payload: { categoria: articulo.categoria }
+    }]
+  }
+};</code></pre></div><div class="ver">Cada item tiene <code>points</code> con <code>id</code>, <code>vector</code> y <code>payload</code>.</div></details><details class="nodo"><summary>F. <code>guardar</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de armarPunto</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>PUT</code></td></tr><tr><td>URL</td><td><span class="solo-ollama"><code>http://qdrant:6333/collections/base_conocimiento_bd_ollama/points?wait=true</code></span><span class="solo-openrouter"><code>http://qdrant:6333/collections/base_conocimiento_bd/points?wait=true</code></span></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td><b>Using JSON</b></td></tr><tr><td>JSON (modo <i>Expression</i>)</td><td><code>{{ $json }}</code></td></tr><tr><td>Nombre del nodo</td><td><code>guardar</code></td></tr></table></div><div class="ver">Qdrant responde <code>"status": "ok"</code>. Si n8n dice que el JSON no es válido, usa <code>{{ JSON.stringify($json) }}</code>.</div></details><details class="nodo"><summary>G. <code>borrarDeQdrant</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de la salida <b>false</b> de ifPublicable</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><span class="solo-ollama"><code>http://qdrant:6333/collections/base_conocimiento_bd_ollama/points/delete?wait=true</code></span><span class="solo-openrouter"><code>http://qdrant:6333/collections/base_conocimiento_bd/points/delete?wait=true</code></span></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td><b>Using JSON</b></td></tr><tr><td>JSON (modo <i>Expression</i>)</td><td><code>{{ { "points": [$json.id] } }}</code></td></tr><tr><td>Nombre del nodo</td><td><code>borrarDeQdrant</code></td></tr></table></div><div class="ver">Qdrant responde <code>"status": "ok"</code>, aunque el punto no existiera.</div></details><details class="nodo"><summary>H. <code>marcarIndexado</code> <small>Postgres</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de guardar</span> <b>→</b> <span><code>postgres</code></span> <b>→</b> <span><b>Postgres</b></span> <b>→</b> <span><b>Execute a SQL query</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Credential to connect with</td><td>la credencial Postgres del paso 3</td></tr><tr><td>Operation</td><td><code>Execute Query</code></td></tr><tr><td>Query</td><td>el SQL de abajo</td></tr><tr><td>Options → Add option → Query Parameters (modo <i>Expression</i>)</td><td><code>{{ [ $('leerArticulos').item.json.id ] }}</code></td></tr><tr><td>Nombre del nodo</td><td><code>marcarIndexado</code></td></tr></table></div><pre><code>UPDATE articulos SET indexado_en = now() WHERE id = $1;</code></pre><p>Después, arrastra la salida de <b>borrarDeQdrant</b> hasta la entrada de este mismo nodo.</p><div class="ver">El nodo recibe dos conexiones: la de guardar y la de borrarDeQdrant.</div></details><p class="accion"><b>Ejecuta el workflow</b> dos veces.</p>
+<div class="ver">✅ <b>Debes ver:</b> la primera vez, <b>3 puntos</b> guardados; la segunda, <code>leerArticulos</code> no devuelve filas.</div>
+<label class="hecho"><input type="checkbox" data-paso="4"> Paso 4 hecho</label>
+</section>
+<section class="paso" id="p5">
+<h2><span class="num">5</span> Consulta: workflow <code>08b - Consulta RAG Postgres</code></h2>
+<p class="que">El chat: busca en Qdrant, lee los datos actuales en Postgres y redacta la respuesta.</p>
+<pre><code>Chat → prepararPregunta → embedding → searchQdrant → leerDePostgres → prepareContext → generateAnswer → formatResponse</code></pre><p>Crea un workflow nuevo y abre cada nodo para ver cómo buscarlo y configurarlo.</p><details class="nodo"><summary>A. <code>whenChatMessageReceived</code> <small>Chat Trigger</small></summary><p class="ruta"><b>Buscar:</b> <span>Lienzo vacío</span> <b>→</b> <span>Add first step</span> <b>→</b> <span><code>chat</code></span> <b>→</b> <span><b>Chat Trigger</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Make Chat Publicly Available</td><td>activado</td></tr><tr><td>Options → Response Mode</td><td><b>When Last Node Finishes</b></td></tr><tr><td>Nombre del nodo</td><td><code>whenChatMessageReceived</code> (exacto)</td></tr></table></div><div class="ver">Aparece el botón <b>Open chat</b>.</div></details><details class="nodo"><summary>B. <code>prepararPregunta</code> <small>Code</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> del Chat Trigger</span> <b>→</b> <span><code>code</code></span> <b>→</b> <span><b>Code</b></span> <b>→</b> <span><b>Code in JavaScript</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Mode</td><td><b>Run Once for All Items</b></td></tr><tr><td>Nombre del nodo</td><td><code>prepararPregunta</code></td></tr></table></div><div class="solo-ollama"><pre><code>const pregunta = $json.chatInput;
+
+if (!pregunta || typeof pregunta !== 'string') {
+  throw new Error('No se recibió una pregunta válida');
+}
+
+return {
+  json: {
+    pregunta: pregunta.trim(),
+    texto_embedding: pregunta.trim()
+  }
+};</code></pre></div><div class="solo-openrouter"><pre><code>const pregunta = $json.chatInput;
+
+if (!pregunta || typeof pregunta !== 'string') {
+  throw new Error('No se recibió una pregunta válida');
+}
+
+return {
+  json: {
+    pregunta: pregunta.trim(),
+    texto_embedding: `Instruct: Given a technical support question, retrieve relevant troubleshooting articles.\nQuery: ${pregunta.trim()}`
+  }
+};</code></pre></div><div class="ver">Salida: <code>pregunta</code> y <code>texto_embedding</code>.</div></details><details class="nodo"><summary>C. <code>embeddingPregunta</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de prepararPregunta</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><div class="solo-ollama"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>http://ollama:11434/api/embed</code></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>nomic-embed-text</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>input</code><br><b>Value:</b> <code>{{ $json.texto_embedding }}</code> (modo <i>Expression</i>)</td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>embeddingPregunta</code></td></tr></table></div></div><div class="solo-openrouter"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>https://openrouter.ai/api/v1/embeddings</code></td></tr><tr><td>Authentication</td><td>Predefined Credential Type</td></tr><tr><td>Credential Type</td><td>OpenRouter</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>baai/bge-m3</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>input</code><br><b>Value:</b> <code>{{ $json.texto_embedding }}</code> (modo <i>Expression</i>)</td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>embeddingPregunta</code></td></tr></table></div></div><div class="ver"><span class="solo-ollama">Devuelve <code>embeddings[0]</code> (768 números).</span><span class="solo-openrouter">Devuelve <code>data[0].embedding</code> (1024 números).</span></div></details><details class="nodo"><summary>D. <code>searchQdrant</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de embeddingPregunta</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><div class="solo-ollama"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>http://qdrant:6333/collections/base_conocimiento_bd_ollama/points/search</code></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>vector</code><br><b>Value:</b> <code>{{ $json.embeddings[0] }}</code> (modo <i>Expression</i>)</td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>limit</code><br><b>Value:</b> <code>{{ 3 }}</code> (modo <i>Expression</i>)</td></tr><tr><td><b>Body Parameters</b>, fila 3</td><td><b>Name:</b> <code>with_payload</code><br><b>Value:</b> <code>{{ true }}</code> (modo <i>Expression</i>)</td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>searchQdrant</code></td></tr></table></div></div><div class="solo-openrouter"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>http://qdrant:6333/collections/base_conocimiento_bd/points/search</code></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>vector</code><br><b>Value:</b> <code>{{ $json.data[0].embedding }}</code> (modo <i>Expression</i>)</td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>limit</code><br><b>Value:</b> <code>{{ 3 }}</code> (modo <i>Expression</i>)</td></tr><tr><td><b>Body Parameters</b>, fila 3</td><td><b>Name:</b> <code>with_payload</code><br><b>Value:</b> <code>{{ true }}</code> (modo <i>Expression</i>)</td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>searchQdrant</code></td></tr></table></div></div><div class="ver">Devuelve <code>result</code>: 3 elementos con <code>id</code> y <code>score</code>.</div></details><details class="nodo"><summary>E. <code>leerDePostgres</code> <small>Postgres</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de searchQdrant</span> <b>→</b> <span><code>postgres</code></span> <b>→</b> <span><b>Postgres</b></span> <b>→</b> <span><b>Execute a SQL query</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Credential to connect with</td><td>la credencial Postgres del paso 3</td></tr><tr><td>Operation</td><td><code>Execute Query</code></td></tr><tr><td>Query</td><td>el SQL de abajo</td></tr><tr><td>Options → Add option → Query Parameters (modo <i>Expression</i>)</td><td><code>{{ [ $json.result.map(r => r.id).join(',') ] }}</code></td></tr><tr><td>Settings → Always Output Data</td><td>activado</td></tr><tr><td>Nombre del nodo</td><td><code>leerDePostgres</code></td></tr></table></div><pre><code>SELECT a.id,
+       a.titulo,
+       a.problema,
+       c.nombre AS categoria,
+       COALESCE(string_agg(p.orden || '. ' || p.descripcion, E'\n' ORDER BY p.orden), '') AS solucion
+FROM articulos a
+JOIN categorias c          ON c.id = a.categoria_id
+LEFT JOIN pasos_solucion p ON p.articulo_id = a.id
+WHERE a.id = ANY(string_to_array($1, ',')::int[])
+  AND a.activo AND a.verificado
+GROUP BY a.id, c.nombre
+ORDER BY array_position(string_to_array($1, ',')::int[], a.id);</code></pre><div class="ver">Una fila por artículo encontrado, con sus datos actuales.</div></details><details class="nodo"><summary>F. <code>prepareContext</code> <small>Code</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de leerDePostgres</span> <b>→</b> <span><code>code</code></span> <b>→</b> <span><b>Code</b></span> <b>→</b> <span><b>Code in JavaScript</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Mode</td><td><b>Run Once for All Items</b></td></tr><tr><td>Nombre del nodo</td><td><code>prepareContext</code></td></tr></table></div><pre><code>const pregunta = $('whenChatMessageReceived').first().json.chatInput;
+const filas = $input.all().map(i => i.json).filter(f => f.id);
+
+const contexto = filas.map(f =>
+  `ID: ${f.id}
+TÍTULO: ${f.titulo}
+CATEGORÍA: ${f.categoria}
+PROBLEMA: ${f.problema}
+SOLUCIÓN:
+${f.solucion}`
+).join('\n-------------------------\n');
+
+return [{
+  json: {
+    pregunta,
+    contexto: contexto || 'No se encontraron artículos.',
+    articulos_encontrados: filas.length
+  }
+}];</code></pre><div class="ver">Salida: <code>pregunta</code>, <code>contexto</code> y <code>articulos_encontrados</code>.</div></details><details class="nodo"><summary>G. <code>generateAnswer</code> <small>HTTP Request</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de prepareContext</span> <b>→</b> <span><code>http</code></span> <b>→</b> <span><b>HTTP Request</b></span></p><div class="solo-ollama"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>http://ollama:11434/api/chat</code></td></tr><tr><td>Authentication</td><td>None</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>qwen2.5:3b</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>messages</code><br><b>Value:</b> en modo <i>Expression</i>, pega:<pre><code>{{ [
+  {
+    role: "system",
+    content: "Eres un asistente especializado en soporte técnico de TI. Responde en español. Utiliza exclusivamente la información del contexto proporcionado. No inventes procedimientos ni soluciones. Si el contexto no contiene información suficiente, indícalo claramente. Cita los artículos utilizados mediante su ID y título."
+  },
+  {
+    role: "user",
+    content: "CONTEXTO DE LA BASE DE CONOCIMIENTO:\n\n" + $json.contexto + "\n\nPREGUNTA DEL USUARIO:\n" + $json.pregunta
+  }
+] }}</code></pre></td></tr><tr><td><b>Body Parameters</b>, fila 3</td><td><b>Name:</b> <code>stream</code><br><b>Value:</b> <code>{{ false }}</code> (modo <i>Expression</i>)</td></tr><tr><td><b>Body Parameters</b>, fila 4</td><td><b>Name:</b> <code>options</code><br><b>Value:</b> <code>{{ { temperature: 0.1 } }}</code> (modo <i>Expression</i>)</td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>generateAnswer</code></td></tr></table></div></div><div class="solo-openrouter"><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Method</td><td><code>POST</code></td></tr><tr><td>URL</td><td><code>https://openrouter.ai/api/v1/chat/completions</code></td></tr><tr><td>Authentication</td><td>Predefined Credential Type</td></tr><tr><td>Credential Type</td><td>OpenRouter</td></tr><tr><td>Send Body</td><td>activado</td></tr><tr><td>Body Content Type</td><td>JSON</td></tr><tr><td>Specify Body</td><td>Using Fields Below</td></tr><tr><td><b>Body Parameters</b>, fila 1</td><td><b>Name:</b> <code>model</code><br><b>Value:</b> <code>nvidia/nemotron-3-ultra-550b-a55b:free</code></td></tr><tr><td><b>Body Parameters</b>, fila 2</td><td><b>Name:</b> <code>messages</code><br><b>Value:</b> en modo <i>Expression</i>, pega:<pre><code>{{ [
+  {
+    role: "system",
+    content: "Eres un asistente especializado en soporte técnico de TI. Responde en español. Utiliza exclusivamente la información del contexto proporcionado. No inventes procedimientos ni soluciones. Si el contexto no contiene información suficiente, indícalo claramente. Cita los artículos utilizados mediante su ID y título."
+  },
+  {
+    role: "user",
+    content: "CONTEXTO DE LA BASE DE CONOCIMIENTO:\n\n" + $json.contexto + "\n\nPREGUNTA DEL USUARIO:\n" + $json.pregunta
+  }
+] }}</code></pre></td></tr><tr><td colspan="2">La fila 1 ya aparece; para cada una de las demás pulsa <b>Add Parameter</b>.</td></tr><tr><td>Nombre del nodo</td><td><code>generateAnswer</code></td></tr></table></div></div><div class="ver"><span class="solo-ollama">Devuelve <code>message.content</code>. La primera vez tarda más porque carga el modelo.</span><span class="solo-openrouter">Devuelve <code>choices[0].message.content</code>. Si el modelo gratuito ya no existe, elige otro (Práctica 5).</span></div></details><details class="nodo"><summary>H. <code>formatResponse</code> <small>Code</small></summary><p class="ruta"><b>Buscar:</b> <span><b>+</b> de generateAnswer</span> <b>→</b> <span><code>code</code></span> <b>→</b> <span><b>Code</b></span> <b>→</b> <span><b>Code in JavaScript</b></span></p><p class="accion">Configurar:</p><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Mode</td><td><b>Run Once for All Items</b></td></tr><tr><td>Nombre del nodo</td><td><code>formatResponse</code></td></tr></table></div><div class="solo-ollama"><pre><code>const respuesta = $json.message?.content;
+
+if (!respuesta) {
+  throw new Error('El modelo no generó una respuesta');
+}
+
+return {
+  json: {
+    output: respuesta
+  }
+};</code></pre></div><div class="solo-openrouter"><pre><code>const respuesta = $json.choices?.[0]?.message?.content;
+
+if (!respuesta) {
+  throw new Error('El modelo no generó una respuesta');
+}
+
+return {
+  json: {
+    output: respuesta
+  }
+};</code></pre></div><div class="ver">El chat muestra el campo <code>output</code>.</div></details><div class="ver">✅ <b>Debes ver:</b> el chat abre y responde citando artículos.</div>
+<label class="hecho"><input type="checkbox" data-paso="5"> Paso 5 hecho</label>
+</section>
+<section class="paso" id="p6">
+<h2><span class="num">6</span> Prueba el chat</h2>
+<p class="que">Pregunta con tus palabras, no con las del artículo.</p>
+<div class="tabla"><table><tr><th>Escribe</th><th>Qué esperar</th></tr><tr><td><code>Tengo señal wifi pero no puedo navegar</code></td><td>Cita el artículo 1</td></tr><tr><td><code>Mandé a imprimir y no sale nada</code></td><td>Cita el artículo 2</td></tr><tr><td><code>No puedo entrar a mi usuario</code></td><td>Cita el artículo 3</td></tr><tr><td><code>La VPN va muy lenta</code></td><td>No usa el 4 (sin verificar)</td></tr></table></div><div class="solo-ollama"><p>Con <code>qwen2.5:3b</code> la redacción es más sencilla y puede fallar en algún detalle: comprueba el ID que cita.</p></div><div class="solo-openrouter"></div><p class="accion">Publica el artículo 4:</p><pre><code>docker exec rag-postgres psql -U rag -d soporte -c "UPDATE articulos SET verificado = true WHERE id = 4;"</code></pre><p class="accion">Ejecuta <code>08a</code> y repite la pregunta de la VPN.</p>
+<div class="ver">✅ <b>Debes ver:</b> ahora la respuesta usa el artículo 4.</div>
+<label class="hecho"><input type="checkbox" data-paso="6"> Paso 6 hecho</label>
+</section>
+<section id="fin"><h2>📦 Entrega</h2><ul>
+<li><label><input type="checkbox"> Captura de los dos workflows ejecutados.</label></li>
+<li><label><input type="checkbox"> Respuesta del chat antes y después de publicar el artículo 4.</label></li>
+<li><label><input type="checkbox"> Un artículo nuevo con sus pasos, insertado con SQL y consultado desde el chat.</label></li>
+</ul><p>📖 <a href="../GUIA-08-rag-bd-relacional.md">Guía completa</a></p></section>
+<h2 class="titulo">Extras (opcionales)</h2><details class="extra" id="problemas"><summary>🚑 Algo falló</summary>
+
+<ul>
+<li><b>Filas borradas</b> (<code>DELETE</code>) quedan en Qdrant. Usa <code>activo = false</code> en lugar de borrar.</li>
+<li><b>Renombrar una categoría</b> no marca sus artículos. Reindexa con <code>UPDATE articulos SET indexado_en = NULL;</code>.</li>
+</ul>
+<div class="tabla"><table>
+<tr><th>Síntoma</th><th>Causa</th><th>Solución</th></tr>
+<tr><td><code>ECONNREFUSED</code> o <code>ENOTFOUND postgres</code></td><td>Contenedor apagado u otro Compose</td><td><code>docker compose ps</code>; mismo archivo que n8n</td></tr>
+<tr><td><code>password authentication failed</code></td><td>La contraseña cambió después de crear el volumen</td><td>Usa la original, o borra <code>postgres_data</code> (⚠️ pierdes los datos)</td></tr>
+<tr><td><code>relation "articulos" does not exist</code></td><td>No cargaste <code>soporte.sql</code></td><td>Paso 2</td></tr>
+<tr><td>La indexación no trae filas</td><td>Todo está al día</td><td><code>UPDATE articulos SET indexado_en = NULL;</code></td></tr>
+<tr><td><code>Vector dimension error</code></td><td>Colección o modelo distintos</td><td>Paso 3</td></tr>
+<tr class="solo-ollama"><td><code>model "..." not found</code></td><td>Falta descargar el modelo</td><td><code>./scripts/descargar-modelos.sh</code></td></tr>
+<tr class="solo-ollama"><td><code>ECONNREFUSED</code> al puerto 11434</td><td>URL con <code>localhost</code> u Ollama apagado</td><td><code>http://ollama:11434</code> y <code>docker compose ps</code></td></tr>
+<tr><td>Cambiaste de Ollama a OpenRouter (o al revés)</td><td>La colección nueva está vacía y Postgres ya figura indexado</td><td><code>UPDATE articulos SET indexado_en = NULL;</code> y ejecuta <code>08a</code></td></tr>
+</table></div>
+</details><details class="extra" id="idea"><summary>💡 Entender la idea</summary>
+
+<p>SQL encuentra <b>valores exactos</b> (<code>WHERE categoria = 'Red'</code>), pero no <b>significado</b> (“no me carga ninguna página”). Se añade un índice vectorial al lado de las tablas.</p>
+<div class="tabla"><table>
+<tr><th>Componente</th><th>Papel</th><th>Qué guarda</th></tr>
+<tr><td>🐘 <b>PostgreSQL</b></td><td>Fuente de verdad</td><td>Categorías, artículos y pasos</td></tr>
+<tr><td>🎯 <b>Qdrant</b></td><td>Índice de búsqueda</td><td>Por artículo: <code>id</code>, vector y categoría. <b>No</b> el texto</td></tr>
+<tr class="solo-ollama"><td>🦙 <b>Ollama</b></td><td>Vectores y redacción</td><td>Los modelos, en tu PC</td></tr><tr class="solo-openrouter"><td>☁️ <b>OpenRouter</b></td><td>Vectores y redacción</td><td>Servicio externo: recibe el texto que le envías</td></tr>
+</table></div>
+<h3>📥 Indexar</h3>
+<div class="flujo"><span>Postgres (JOIN)</span><b>→</b><span>Armar texto</span><b>→</b><span>Embedding</span><b>→</b><span>Qdrant</span></div>
+<h3>💬 Consultar</h3>
+<div class="flujo" style="--c:#2f9e44"><span>Pregunta</span><b>→</b><span>Embedding</span><b>→</b><span>Qdrant (ids)</span><b>→</b><span>Postgres (datos actuales)</span><b>→</b><span>Contexto</span><b>→</b><span>LLM</span></div>
+<h3>Frente a indexar documentos</h3>
+<div class="tabla"><table>
+<tr><th>Con documentos</th><th>Con tablas SQL</th></tr>
+<tr><td>Hay que leer y cortar archivos</td><td><b>Una fila con sus relaciones = un punto</b></td></tr>
+<tr><td>Los metadatos se extraen del texto</td><td>Ya son columnas</td></tr>
+<tr><td>Cuesta saber qué cambió</td><td>Basta <code>actualizado_en</code></td></tr>
+<tr><td>El texto se copia en Qdrant</td><td>Qdrant guarda el <code>id</code>; el texto se lee de Postgres</td></tr>
+</table></div>
+<div class="nota solo-openrouter">🔒 <b>Privacidad:</b> el texto de las filas que indexas <b>sale de tu PC</b> hacia OpenRouter. No envíes datos personales ni confidenciales y selecciona solo las columnas necesarias.</div>
+</details><details class="extra lab" id="laboratorio"><summary>🧪 Laboratorio simulado</summary>
+
+<p>Cambia datos, ejecuta <code>08a</code> y pregunta. Todo ocurre en esta página.</p>
+<div class="nota">Es una <b>simulación</b>: no se conecta a tu base ni a Qdrant, y el “parecido” de la pregunta está fijado a mano (no hay embeddings reales).</div>
+<h3>🐘 Tabla <code>articulos</code></h3>
+<div class="tabla"><table><thead><tr><th>id</th><th>Artículo</th><th>activo</th><th>verificado</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="filas"></tbody></table></div>
+<div class="acciones">
+  <button class="principal" id="indexar08a">▶ Ejecutar 08a</button>
+  <button id="renombrar">Renombrar “Red” → “Redes”</button>
+  <button id="reindexar">indexado_en = NULL</button>
+  <button id="reiniciar">↺ Reiniciar</button>
+</div>
+<h3>🎯 Puntos en Qdrant</h3>
+<p id="puntos"></p>
+<h3>💬 Preguntar (08b)</h3>
+<div class="acciones" id="preguntas"></div>
+<h3>📋 Qué pasó</h3>
+<pre id="registro" aria-live="polite"></pre>
+<details><summary>🎯 Retos</summary>
+<ol>
+<li>Ejecuta <code>08a</code> dos veces. ¿Cuántas filas lee la segunda?</li>
+<li>Publica el artículo 4 y pregunta por la VPN <b>antes</b> y <b>después</b> de ejecutar <code>08a</code>.</li>
+<li>Desactiva el artículo 2 y pregunta por la impresora <b>sin</b> indexar. ¿Qué filtro protege la respuesta?</li>
+<li>Borra el artículo 3 y ejecuta <code>08a</code>. ¿Se va su punto de Qdrant?</li>
+<li>Renombra la categoría y ejecuta <code>08a</code>. ¿Qué hace falta para reindexar?</li>
+</ol></details>
+</details><details class="extra" id="tecnica"><summary>⚖️ Cuándo usar otra técnica y pgvector</summary>
+
+<p>El RAG vectorial sirve para <b>texto descriptivo</b>, no para contar, sumar ni filtrar con exactitud.</p>
+<div class="tabla"><table>
+<tr><th>Pregunta</th><th>Técnica</th></tr>
+<tr><td>“¿Cómo soluciono el Wi-Fi?”</td><td>RAG (esta guía)</td></tr>
+<tr><td>“¿Cuántos artículos de Red hay?”</td><td>Consulta SQL: herramienta del AI Agent con SQL fijo, o <i>text-to-SQL</i></td></tr>
+<tr><td>Ambas en el mismo chat</td><td>AI Agent con las dos herramientas</td></tr>
+</table></div>
+<div class="nota">🔑 Con <i>text-to-SQL</i>, conecta con un usuario de <b>solo lectura</b> limitado a las tablas necesarias: el SQL lo escribe un modelo y puede equivocarse.</div>
+<h3>Alternativa sin Qdrant: <code>pgvector</code></h3>
+<p>Con la imagen <code>pgvector/pgvector</code> los vectores viven en el mismo PostgreSQL.</p>
+<pre><code>CREATE EXTENSION vector;
+ALTER TABLE articulos ADD COLUMN embedding vector(768);  -- 1024 con bge-m3
+
+-- Los 3 más parecidos al vector de la pregunta ($1)
+SELECT id, titulo FROM articulos
+WHERE activo AND verificado AND embedding IS NOT NULL
+ORDER BY embedding &lt;=&gt; $1::vector
+LIMIT 3;</code></pre>
+<div class="tabla"><table>
+<tr><th></th><th>Qdrant</th><th>pgvector</th></tr>
+<tr><td><b>Servicios</b></td><td>Dos</td><td>Uno</td></tr>
+<tr><td><b>Sincronización</b></td><td>Hay que mantenerla</td><td>El vector vive en la fila (se recalcula si cambia el texto)</td></tr>
+<tr><td><b>Conviene</b></td><td>Muchos vectores o ya lo usas</td><td>Proyectos pequeños y medianos que ya usan Postgres</td></tr>
+</table></div>
+</details><details class="extra" id="repaso"><summary>✅ Cuestionario</summary><div id="quiz"></div></details>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+
+/* Botones de copiar */
+document.querySelectorAll('pre:not(#registro)').forEach(pre => {
+  const caja = document.createElement('div');
+  caja.className = 'codigo';
+  pre.replaceWith(caja);
+  const b = document.createElement('button');
+  b.className = 'copiar';
+  b.textContent = 'Copiar';
+  b.onclick = () => navigator.clipboard.writeText(pre.textContent).then(
+    () => b.textContent = '¡Copiado!',
+    () => b.textContent = 'Selecciona y copia');
+  b.onmouseleave = () => b.textContent = 'Copiar';
+  caja.append(pre, b);
+});
+
+/* Simulador */
+const INICIAL = () => [
+  {id:1, titulo:'Wi-Fi conectado sin Internet', cat:1, activo:true, verificado:true, pendiente:true},
+  {id:2, titulo:'La impresora no imprime',      cat:2, activo:true, verificado:true, pendiente:true},
+  {id:3, titulo:'Cuenta bloqueada',             cat:3, activo:true, verificado:true, pendiente:true},
+  {id:4, titulo:'VPN lenta',                    cat:1, activo:true, verificado:false, pendiente:true}
+];
+const PREGUNTAS = [
+  ['Tengo señal wifi pero no puedo navegar', [1,4,3,2]],
+  ['Mandé a imprimir y no sale nada',        [2,1,3,4]],
+  ['No puedo entrar a mi usuario',           [3,1,4,2]],
+  ['La VPN va muy lenta',                    [4,1,3,2]]
+];
+let filas, qdrant, categorias;
+const nombre = f => categorias[f.cat];
+const decir = t => $('#registro').textContent = t;
+
+function pintar() {
+  $('#filas').innerHTML = filas.map(f => {
+    const estado = f.pendiente ? '<span class="chip pend">pendiente</span>' : '<span class="chip ok">al día</span>';
+    return `<tr><td>${f.id}</td><td>${f.titulo}<br><span class="chip">${nombre(f)}</span></td>
+      <td>${f.activo ? '✔' : '✖'}</td><td>${f.verificado ? '✔' : '✖'}</td><td>${estado}</td>
+      <td><button data-id="${f.id}" data-a="activo">activo</button>
+          <button data-id="${f.id}" data-a="verificado">verificado</button>
+          <button data-id="${f.id}" data-a="borrar">DELETE</button></td></tr>`;
+  }).join('');
+  const ids = Object.keys(qdrant);
+  $('#puntos').innerHTML = ids.length
+    ? ids.map(id => `<span class="chip ${filas.some(f => f.id == id) ? 'ok' : 'mal'}">id ${id} · ${qdrant[id]}${filas.some(f => f.id == id) ? '' : ' · huérfano'}</span>`).join(' ')
+    : '<span class="chip">colección vacía</span>';
+}
+
+$('#filas').onclick = e => {
+  const {id, a} = e.target.dataset;
+  if (!a) return;
+  const f = filas.find(x => x.id == id);
+  if (a === 'borrar') {
+    filas = filas.filter(x => x !== f);
+    decir(`DELETE del artículo ${id}. 08a ya no puede verlo, así que su punto no se borrará.`);
+  } else {
+    f[a] = !f[a];
+    f.pendiente = true;
+    decir(`UPDATE ${a} = ${f[a]} en el artículo ${id}. El trigger actualiza actualizado_en. Qdrant todavía no sabe nada.`);
+  }
+  pintar();
+};
+
+$('#indexar08a').onclick = () => {
+  const nuevas = filas.filter(f => f.pendiente);
+  const pasos = nuevas.map(f => {
+    f.pendiente = false;
+    if (f.activo && f.verificado) { qdrant[f.id] = nombre(f); return `  id ${f.id}: publicable → embedding → guardar → marcarIndexado`; }
+    delete qdrant[f.id];
+    return `  id ${f.id}: no publicable → borrarDeQdrant → marcarIndexado`;
+  });
+  decir(`leerArticulos devolvió ${nuevas.length} fila(s).\n${pasos.join('\n') || '  Nada que hacer: no se gastan créditos.'}`);
+  pintar();
+};
+
+$('#renombrar').onclick = () => {
+  categorias[1] = 'Redes';
+  decir('UPDATE categorias: ningún artículo queda pendiente.\nLa consulta ya lee "Redes" desde Postgres, pero Qdrant conserva el vector y el payload antiguos.');
+  pintar();
+};
+$('#reindexar').onclick = () => {
+  filas.forEach(f => f.pendiente = true);
+  decir('UPDATE articulos SET indexado_en = NULL: todo queda pendiente de indexar.');
+  pintar();
+};
+$('#reiniciar').onclick = () => {
+  filas = INICIAL(); qdrant = {}; categorias = {1:'Red', 2:'Impresoras', 3:'Cuentas'};
+  decir('Base recién cargada con soporte.sql. Ejecuta 08a.');
+  pintar();
+};
+
+PREGUNTAS.forEach(([texto, orden]) => {
+  const b = document.createElement('button');
+  b.textContent = texto;
+  b.onclick = () => {
+    const ids = orden.filter(id => id in qdrant).slice(0, 3);
+    const leidas = ids.map(id => filas.find(f => f.id === id)).filter(f => f && f.activo && f.verificado);
+    const fuera = ids.filter(id => !leidas.some(f => f.id === id));
+    decir(`Pregunta: ${texto}\n1. Qdrant devuelve ids: [${ids.join(', ')}]\n2. Postgres devuelve: [${leidas.map(f => f.id).join(', ')}]` +
+      (fuera.length ? `   (descartados: ${fuera.join(', ')})` : '') +
+      `\n3. Contexto:\n${leidas.map(f => `  ID ${f.id} · ${f.titulo} · ${nombre(f)}`).join('\n') || '  No se encontraron artículos.'}`);
+  };
+  $('#preguntas').append(b);
+});
+$('#reiniciar').onclick();
+
+/* Repaso */
+[
+  ['¿Dónde se editan los artículos?', ['Qdrant', 'PostgreSQL', 'OpenRouter'], 1, 'Postgres es la fuente de verdad; Qdrant solo es el índice.'],
+  ['¿Cuántos puntos deja la primera ejecución de 08a?', ['4', '3', '0'], 1, 'El artículo 4 no está verificado.'],
+  ['¿Qué host usas en la credencial de n8n?', ['localhost', 'postgres', 'rag-db'], 1, 'Entre contenedores se usa el nombre del servicio.'],
+  ['¿Por qué se vuelve a filtrar activo y verificado al consultar?', ['Porque Qdrant puede estar desactualizado', 'Para gastar menos créditos', 'Lo exige pgvector'], 0, 'Protege la respuesta hasta la siguiente indexación.'],
+  ['¿Cómo respondes “¿cuántos artículos de Red hay?”', ['Con RAG', 'Con una consulta SQL', 'Subiendo el limit de Qdrant'], 1, 'El RAG no cuenta con exactitud.']
+].forEach(([p, ops, ok, por], n) => {
+  const d = document.createElement('div');
+  d.className = 'quiz';
+  d.innerHTML = `<p><b>${n + 1}. ${p}</b></p>`;
+  const r = document.createElement('div');
+  r.className = 'resp';
+  ops.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.textContent = o;
+    b.onclick = () => r.textContent = i === ok ? `✅ Correcto. ${por}` : '❌ Intenta otra vez.';
+    d.append(b);
+  });
+  d.append(r);
+  $('#quiz').append(d);
+});
+/* Avance de los pasos (se recuerda en este navegador) */
+let hechos = [];
+try { hechos = JSON.parse(localStorage.getItem('rag-bd-pasos')) || []; } catch (e) {}
+const casillas = [...document.querySelectorAll('[data-paso]')];
+function avance() {
+  casillas.forEach(c => {
+    c.closest('.paso').classList.toggle('listo', c.checked);
+    $(`nav a[data-n="${c.dataset.paso}"]`).classList.toggle('listo', c.checked);
+  });
+  const n = casillas.filter(c => c.checked).length;
+  $('#avance').style.width = (n / casillas.length * 100) + '%';
+  $('#cuenta').textContent = n === casillas.length ? '🎉 ¡Terminaste los 6 pasos!' : `${n} de ${casillas.length} pasos hechos`;
+}
+casillas.forEach(c => {
+  c.checked = hechos.includes(c.dataset.paso);
+  c.onchange = () => {
+    avance();
+    try { localStorage.setItem('rag-bd-pasos', JSON.stringify(casillas.filter(x => x.checked).map(x => x.dataset.paso))); } catch (e) {}
+  };
+});
+avance();
+
+/* Mostrar u ocultar cada paso (empiezan ocultos) */
+document.querySelectorAll('.paso').forEach(p => {
+  const h = p.querySelector('h2'), cuerpo = document.createElement('div'), b = document.createElement('button');
+  const que = p.querySelector('.que');
+  while (que.nextSibling) cuerpo.append(que.nextSibling);
+  p.append(cuerpo);
+  b.type = 'button';
+  b.className = 'ver-btn';
+  h.append(b);
+  p.ver = si => {
+    cuerpo.hidden = !si;
+    b.textContent = si ? '🙈 Ocultar' : '👁 Mostrar';
+    b.setAttribute('aria-expanded', si);
+  };
+  h.onclick = () => p.ver(cuerpo.hidden);
+  p.ver(false);
+});
+
+/* Un enlace del menú abre su paso o su extra */
+const abrir = () => {
+  const d = location.hash && $(location.hash);
+  if (!d) return;
+  if (d.tagName === 'DETAILS') d.open = true;
+  if (d.ver) d.ver(true);
+};
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => setTimeout(abrir)));
+addEventListener('hashchange', abrir);
+abrir();
+/* Variante: Ollama (por defecto) u OpenRouter */
+const botonesMotor = [...document.querySelectorAll('.motor button')];
+function elegir(motor) {
+  document.body.dataset.motor = motor;
+  botonesMotor.forEach(b => b.setAttribute('aria-pressed', b.dataset.motor === motor));
+}
+botonesMotor.forEach(b => b.onclick = () => {
+  elegir(b.dataset.motor);
+  try { localStorage.setItem('rag-bd-motor', b.dataset.motor); } catch (e) {}
+});
+let guardado;
+try { guardado = localStorage.getItem('rag-bd-motor'); } catch (e) {}
+elegir(guardado === 'openrouter' ? 'openrouter' : 'ollama');
+</script>
+</body>
+</html>

@@ -45,6 +45,8 @@ En tu `docker-compose.yml`, añade este servicio dentro de `services:`
     image: postgres:17
     container_name: rag-postgres
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: rag
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -52,6 +54,8 @@ En tu `docker-compose.yml`, añade este servicio dentro de `services:`
     volumes:
       - postgres_data:/var/lib/postgresql/data
 ```
+
+El puerto se publica solo en `127.0.0.1`, para conectarte desde tu PC (DBeaver, pgAdmin o `psql`) sin exponer la base a la red. El formato es `PC:contenedor`: si el `5432` de tu PC ya está ocupado, usa `"127.0.0.1:5433:5432"`. n8n sigue entrando por `postgres:5432`.
 
 Añade el volumen dentro de `volumes:`
 
