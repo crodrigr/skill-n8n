@@ -1,0 +1,20 @@
+server:
+  port: ${PUERTO:9191}
+
+spring:
+  datasource:
+    url: jdbc:h2:file:./datos/soporte   # la base es un archivo, no necesita servidor
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update                  # crea la tabla al arrancar
+    open-in-view: false
+
+n8n:
+  url: ${N8N_URL:http://localhost:5678/webhook/rag}
+  api-key: ${N8N_API_KEY:123456}        # clave de práctica: cámbiala fuera de tu PC
+
+app:
+  cors:
+    origenes: ${CORS_ORIGENES:http://localhost:9192,http://127.0.0.1:9192}   # dónde corre el frontend

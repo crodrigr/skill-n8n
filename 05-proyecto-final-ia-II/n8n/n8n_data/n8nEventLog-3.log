@@ -1,0 +1,2 @@
+{"__type":"$$EventMessageAudit","id":"cac7d199-1c34-45e0-883d-aae4ea2300dd","ts":"2026-12-02T19:36:57.923-05:00","eventName":"n8n.audit.cluster.instance-joined","message":"n8n.audit.cluster.instance-joined","payload":{"instanceKey":"b865d56e-c7b7-455a-a03f-afaff2a4665e","hostId":"main-f39d8a266eb7","instanceType":"main","instanceRole":"leader","version":"2.48.7"}}
+{"__type":"$$EventMessageConfirm","confirm":"cac7d199-1c34-45e0-883d-aae4ea2300dd","ts":"2026-12-02T19:36:57.924-05:00","source":{"id":"0","name":"eventBus"}}

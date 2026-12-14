@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soporte TI simple</title>
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<h1>🛠️ Soporte TI</h1>
+<p id="aviso" role="alert"></p>
+
+<section>
+  <h2>Pregunta al asistente</h2>
+  <form id="consulta">
+    <label>Pregunta <input name="pregunta" required maxlength="2000" placeholder="¿Cuál es el horario de atención?"></label>
+    <button>Preguntar</button>
+  </form>
+  <div id="respuesta" aria-live="polite"></div>
+</section>
+
+<section>
+  <h2>Nuevo incidente</h2>
+  <form id="nuevo">
+    <label>Título <input name="titulo" required maxlength="200"></label>
+    <label>Descripción <textarea name="descripcion" required maxlength="2000" rows="3"></textarea></label>
+    <button>Registrar</button>
+  </form>
+</section>
+
+<h2>Incidentes</h2>
+<div id="lista"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

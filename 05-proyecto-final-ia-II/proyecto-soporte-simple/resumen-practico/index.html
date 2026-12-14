@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soporte TI en tres capas: resumen práctico</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ee;color:#1f2937;font:16px/1.55 "Segoe UI",Ubuntu,system-ui,sans-serif}
+header{background:#1f2937;color:#fff;padding:1.8rem 1rem;text-align:center}
+header h1{margin:0 0 .3rem;font-size:1.7rem}header p{margin:0;color:#cbd5e1}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e5e1d6;padding:.5rem;display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center}
+nav a{color:#1f2937;text-decoration:none;font-size:.9rem;padding:.2rem .6rem;border-radius:20px;background:#f1efe8}
+main{max-width:980px;margin:0 auto;padding:1rem}
+section{background:#fff;border:1px solid #e5e1d6;border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:1rem;scroll-margin-top:6rem}
+h2{margin:.1rem 0 .6rem;font-size:1.3rem}h3{margin:1.1rem 0 .4rem;font-size:1.05rem}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid #e5e1d6;padding:.35rem .6rem;text-align:left;vertical-align:top}th{background:#f1efe8}
+code{background:#f1efe8;border-radius:4px;padding:0 .25rem;font-size:.9em}
+.codigo{position:relative;margin:.5rem 0}
+pre{background:#111827;color:#e5e7eb;border-radius:10px;padding:.9rem;overflow-x:auto;font-size:.83rem;line-height:1.45;margin:0}
+pre code{background:none;padding:0}
+.copiar{position:absolute;top:.4rem;right:.4rem;font-size:.75rem}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:.3rem .7rem;font:inherit}
+button.principal{background:#2563eb;border-color:#2563eb;color:#fff}
+.nota{border-left:6px solid #f59e0b;background:#fffbeb;padding:.6rem .9rem;border-radius:8px;margin:.6rem 0}
+.flujo{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.4rem 0}
+.flujo span{border:2px solid var(--c,#2563eb);border-radius:8px;padding:.2rem .6rem;font-size:.88rem;background:#fff}
+.flujo b{color:#9ca3af}
+details{border:1px solid #e5e1d6;border-radius:10px;padding:.5rem .8rem;margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+.lab{background:#eff6ff;border-color:#bfdbfe}
+.acciones{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.lab table{background:#fff}
+.lab td button{font-size:.8rem;padding:.1rem .45rem}
+.chip{display:inline-block;border-radius:20px;padding:0 .55rem;font-size:.8rem;background:#e5e7eb;white-space:nowrap}
+.ok{background:#dcfce7;color:#166534}.pend{background:#fef3c7;color:#92400e}.mal{background:#fee2e2;color:#991b1b}
+#registro{min-height:3.5rem;white-space:pre-wrap}
+.quiz button{margin:.2rem .3rem .2rem 0}
+.resp{font-weight:600;min-height:1.5rem}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.num{display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:#2563eb;color:#fff;font-size:1.05rem;margin-right:.3rem}
+.que{color:#4b5563;margin-top:0}
+.accion{margin:1rem 0 .3rem;font-weight:600}
+.nodo{border-left:4px solid #bfdbfe;padding-left:.8rem;margin:1.1rem 0}.nodo h3{margin:.2rem 0}.nodo small{color:#6b7280;font-weight:400}
+.ver{background:#f0fdf4;border-left:6px solid #22c55e;border-radius:8px;padding:.6rem .9rem;margin:1rem 0 .6rem}
+.hecho{display:inline-block;border:1px solid #cbd5e1;border-radius:8px;padding:.35rem .8rem;cursor:pointer}
+.paso.listo{border-color:#22c55e}.paso.listo .num,nav a.listo{background:#16a34a;color:#fff}
+.barra{height:10px;background:#e5e7eb;border-radius:9px;overflow:hidden}#avance{height:100%;width:0;background:#22c55e}
+.titulo{margin:1.5rem 0 .5rem}
+.extra{background:#fff;padding:.8rem 1.1rem;scroll-margin-top:6rem}.extra.lab{background:#eff6ff}
+.paso h2{display:flex;align-items:center;gap:.5rem;cursor:pointer;margin:.1rem 0}
+.paso h2 .ver-btn{margin-left:auto;font-size:.85rem;font-weight:400;white-space:nowrap}
+.paso .que{margin-bottom:0}
+details.nodo{border:0;border-left:4px solid #bfdbfe;border-radius:0;margin:.5rem 0;padding:.3rem .8rem}
+details.nodo summary{font-size:1.05rem}details.nodo[open]{border-left-color:#2563eb}
+.ruta span{display:inline-block;border:1px solid #cbd5e1;border-radius:8px;padding:0 .5rem;margin:.15rem 0;background:#f8fafc}
+body[data-motor="ollama"] .solo-openrouter,body[data-motor="openrouter"] .solo-ollama{display:none}
+.motor{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:#f1efe8;border-radius:10px;padding:.6rem .8rem}
+.motor button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}
+td pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:2.4rem}td .codigo{margin:.3rem 0 0}
+</style>
+<style>
+pre[data-lang]::before{content:attr(data-lang);display:block;color:#93c5fd;font:700 .7rem/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.7rem}
+.t-kw{color:#c792ea}.t-str{color:#a5d6a7}.t-com{color:#8b99ad;font-style:italic}.t-ann{color:#ffcb6b}
+.t-typ{color:#80deea}.t-num{color:#f78c6c}.t-fn{color:#82aaff}.t-tag{color:#ff8a8a}.t-attr{color:#f9d88c}
+</style>
+<style>:not(pre)>code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<header><h1>🛠️ Soporte TI en tres capas con IA</h1><p>Spring Boot · H2 · n8n (RAG) · HTML y JavaScript</p></header>
+<nav><a href="#inicio">Inicio</a><a href="#p1" data-n="1">1. n8n</a><a href="#p2" data-n="2">2. Proyecto</a><a href="#p3" data-n="3">3. Persistencia</a><a href="#p4" data-n="4">4. Negocio</a><a href="#p5" data-n="5">5. Presentación</a><a href="#p6" data-n="6">6. Frontend</a><a href="#p7" data-n="7">7. Probar</a><a href="#problemas">🚑 Ayuda</a></nav>
+<main>
+<section id="inicio">
+<h2>👋 Empieza aquí</h2>
+<p><b>Vas a lograr</b> una aplicación que registra incidentes y pide la solución a tu flujo RAG de n8n.</p>
+<p><b>Necesitas</b> Java 21 o superior, Python 3 y n8n en <code>localhost:5678</code> con Ollama, Qdrant y la colección <code>base_conocimiento</code> ya indexada.</p>
+<div class="flujo"><span>🌐 Frontend <code>:9192</code></span><b>→</b><span>🚪 Presentación</span><b>→</b><span>🧠 Negocio</span><b>→</b><span>🗄️ Persistencia</span><b>→</b><span>🐘 H2 · 🤖 n8n</span></div>
+<div class="tabla"><table><tr><th>Capa</th><th>Pregunta que responde</th><th>Puede usar</th></tr><tr><td>Presentación</td><td>¿Qué me piden y qué contesto?</td><td>Negocio</td></tr><tr><td>Negocio</td><td>¿Está permitido? ¿Qué pasa después?</td><td>Persistencia</td></tr><tr><td>Persistencia</td><td>¿Dónde está el dato?</td><td>H2 y n8n</td></tr></table></div>
+<div class="nota">🪶 Frente a <code>it-support-ai</code>: una sola entidad, sin artículos, categorías, Flyway ni PostgreSQL. La presentación devuelve la entidad tal cual para no duplicar clases.</div>
+<p>Haz los pasos <b>en orden</b>: ábrelos con <b>👁 Mostrar</b> y marca cada uno al terminar.</p>
+<div class="barra"><div id="avance"></div></div><p id="cuenta"></p>
+</section>
+<section class="paso" id="p1"><h2><span class="num">1</span> Publica el asistente en n8n<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">El backend solo necesita una URL que reciba una pregunta y devuelva una respuesta.</p><div class="cuerpo" hidden><div class="flujo"><span>📨 Webhook <code>rag</code></span><b>→</b><span>🔗 Question and Answer Chain</span><b>→</b><span>🎯 Qdrant</span><b>→</b><span>💬 Ollama</span></div><ol><li>En n8n: <b>Workflows → Create workflow → ⋯ → Import from file</b> y elige <code>n8n/workflow-api-rag.json</code>.</li><li>En el nodo <b>Webhook</b>, crea la credencial <i>Header Auth</i> de la tabla.</li><li>Asigna <code>Ollama local</code> y <code>Qdrant local</code> a sus nodos.</li><li>Pulsa <b>Publish</b>.</li></ol><div class="tabla"><table><tr><th>Campo</th><th>Valor</th></tr><tr><td>Name</td><td><code>api-key</code></td></tr><tr><td>Value</td><td><code>123456</code></td></tr></table></div><div class="nota">🔑 <code>123456</code> sirve para practicar en tu PC. En cualquier otro lugar usa una clave larga (<code>openssl rand -hex 32</code>).</div><p class="accion">Prueba en la terminal:</p><pre data-lang="bash"><code><span class="t-fn">curl</span> <span class="t-attr">-X</span> POST http://localhost:<span class="t-num">5678</span>/webhook/rag \
+  <span class="t-attr">-H</span> <span class="t-str">'api-key: 123456'</span> \
+  <span class="t-attr">-u</span> <span class="t-str">'api-key:123456'</span> \
+  <span class="t-attr">-H</span> <span class="t-str">'Content-Type: application/json'</span> \
+  <span class="t-attr">-d</span> <span class="t-str">'{"pregunta":"¿Cuál es el horario de atención?"}'</span></code></pre><div class="tabla"><table><tr><th>URL</th><th>Cuándo responde</th></tr><tr><td><code>/webhook/rag</code> (producción)</td><td>Siempre que el workflow esté publicado. <b>Es la que usa la aplicación.</b></td></tr><tr><td><code>/webhook-test/rag</code> (prueba)</td><td>Solo <b>una llamada</b> después de pulsar <i>Execute workflow</i>. Si no, responde 404.</td></tr></table></div><div class="nota">ℹ️ La credencial es <i>Header Auth</i>: n8n comprueba la cabecera <code>api-key</code>. El Basic Auth (<code>-u</code>) se envía, pero el webhook no lo usa.</div><div class="ver">✅ <b>Debes ver:</b> la respuesta en JSON:</div><pre data-lang="json"><code>{<span class="t-attr">"response"</span>: <span class="t-str">"La mesa de ayuda atiende de lunes a viernes, …"</span>}</code></pre><label class="hecho"><input type="checkbox" data-paso="1"> Paso 1 hecho</label></div></section><section class="paso" id="p2"><h2><span class="num">2</span> Crea el proyecto<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">Dos carpetas independientes: backend y frontend.</p><div class="cuerpo" hidden><p class="accion">Estructura:</p><pre data-lang="texto"><code><span class="t-typ">proyecto-soporte-simple/</span>
+├── <span class="t-typ">backend/</span>                  <span class="t-com">← API en el puerto 9191</span>
+│   ├── <span class="t-str">pom.xml</span>
+│   └── <span class="t-typ">src/</span><span class="t-typ">main/</span>
+│       ├── <span class="t-typ">java/</span><span class="t-typ">com/</span><span class="t-typ">soportesimple/</span>
+│       │   ├── <span class="t-str">SoporteSimpleApplication.java</span>
+│       │   ├── <span class="t-typ">presentacion/</span>  <span class="t-com">← HTTP: recibe y responde</span>
+│       │   ├── <span class="t-typ">negocio/</span>       <span class="t-com">← reglas</span>
+│       │   └── <span class="t-typ">persistencia/</span>  <span class="t-com">← datos: base H2 y n8n</span>
+│       └── <span class="t-typ">resources/</span><span class="t-str">application.yml</span>
+└── <span class="t-typ">frontend/</span>                 <span class="t-com">← web en el puerto 9192</span>
+    ├── <span class="t-str">index.html</span>
+    ├── <span class="t-typ">css/</span>estilos.css
+    └── <span class="t-typ">js/</span>                    <span class="t-com">← config.js, api.js, app.js</span></code></pre><details class="nodo"><summary><code>pom.xml</code> <small>dependencias</small></summary><p class="ruta">📄 <code>backend/pom.xml</code></p><pre data-lang="xml"><code><span class="t-tag">&lt;?xml</span> <span class="t-attr">version</span>=<span class="t-str">"1.0"</span> <span class="t-attr">encoding</span>=<span class="t-str">"UTF-8"</span><span class="t-tag">?&gt;</span>
+<span class="t-tag">&lt;project</span> <span class="t-attr">xmlns</span>=<span class="t-str">"http://maven.apache.org/POM/4.0.0"</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;modelVersion</span><span class="t-tag">&gt;</span>4.0.0<span class="t-tag">&lt;/modelVersion</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;parent</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-starter-parent<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;version</span><span class="t-tag">&gt;</span>4.2.0<span class="t-tag">&lt;/version</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;relativePath</span><span class="t-tag">/&gt;</span>
+  <span class="t-tag">&lt;/parent</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>com.soportesimple<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>soporte-simple<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;version</span><span class="t-tag">&gt;</span>1.0.0<span class="t-tag">&lt;/version</span><span class="t-tag">&gt;</span>
+
+  <span class="t-tag">&lt;properties</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;java.version</span><span class="t-tag">&gt;</span>21<span class="t-tag">&lt;/java.version</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/properties</span><span class="t-tag">&gt;</span>
+
+  <span class="t-tag">&lt;dependencies</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;dependency</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-starter-webmvc<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/dependency</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;dependency</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-starter-data-jpa<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/dependency</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;dependency</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-starter-validation<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/dependency</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;dependency</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>com.h2database<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>h2<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;scope</span><span class="t-tag">&gt;</span>runtime<span class="t-tag">&lt;/scope</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/dependency</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;dependency</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-starter-webmvc-test<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;scope</span><span class="t-tag">&gt;</span>test<span class="t-tag">&lt;/scope</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/dependency</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/dependencies</span><span class="t-tag">&gt;</span>
+
+  <span class="t-tag">&lt;build</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;plugins</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;plugin</span><span class="t-tag">&gt;</span>
+        <span class="t-tag">&lt;groupId</span><span class="t-tag">&gt;</span>org.springframework.boot<span class="t-tag">&lt;/groupId</span><span class="t-tag">&gt;</span>
+        <span class="t-tag">&lt;artifactId</span><span class="t-tag">&gt;</span>spring-boot-maven-plugin<span class="t-tag">&lt;/artifactId</span><span class="t-tag">&gt;</span>
+      <span class="t-tag">&lt;/plugin</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;/plugins</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/build</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/project</span><span class="t-tag">&gt;</span></code></pre></details><details class="nodo"><summary><code>SoporteSimpleApplication.java</code> <small>arranque</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/SoporteSimpleApplication.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple;
+
+<span class="t-kw">import</span> org.springframework.boot.<span class="t-typ">SpringApplication</span>;
+<span class="t-kw">import</span> org.springframework.boot.autoconfigure.<span class="t-typ">SpringBootApplication</span>;
+
+<span class="t-ann">@SpringBootApplication</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">SoporteSimpleApplication</span> {
+    <span class="t-kw">public</span> <span class="t-kw">static</span> <span class="t-kw">void</span> <span class="t-fn">main</span>(<span class="t-typ">String</span>[] args) {
+        <span class="t-typ">SpringApplication</span>.<span class="t-fn">run</span>(<span class="t-typ">SoporteSimpleApplication</span>.<span class="t-kw">class</span>, args);
+    }
+}</code></pre></details><details class="nodo"><summary><code>application.yml</code> <small>puerto, base de datos, n8n y CORS</small></summary><p class="ruta">📄 <code>backend/src/main/resources/application.yml</code></p><pre data-lang="yaml"><code><span class="t-attr">server</span>:
+<span class="t-attr">  port</span>: <span class="t-ann">${PUERTO:9191}</span>
+<span class="t-attr">
+spring</span>:
+<span class="t-attr">  datasource</span>:
+<span class="t-attr">    url</span>: jdbc:h2:file:./datos/soporte   <span class="t-com"># la base es un archivo, no necesita servidor</span>
+<span class="t-attr">    username</span>: sa
+<span class="t-attr">    password</span>: <span class="t-str">""</span>
+<span class="t-attr">  jpa</span>:
+<span class="t-attr">    hibernate</span>:
+<span class="t-attr">      ddl-auto</span>: update                  <span class="t-com"># crea la tabla al arrancar</span>
+<span class="t-attr">    open-in-view</span>: false
+<span class="t-attr">
+n8n</span>:
+<span class="t-attr">  url</span>: <span class="t-ann">${N8N_URL:http://localhost:5678/webhook/rag}</span>
+<span class="t-attr">  api-key</span>: <span class="t-ann">${N8N_API_KEY:123456}</span>        <span class="t-com"># clave de práctica: cámbiala fuera de tu PC</span>
+<span class="t-attr">
+app</span>:
+<span class="t-attr">  cors</span>:
+<span class="t-attr">    origenes</span>: <span class="t-ann">${CORS_ORIGENES:http://localhost:9192,http://127.0.0.1:9192}</span>   <span class="t-com"># dónde corre el frontend</span></code></pre></details><div class="nota">💾 <b>H2</b> guarda todo en la carpeta <code>backend/datos/</code>. No instalas PostgreSQL.</div><div class="ver">✅ <b>Debes ver:</b> <code>backend/</code> con las carpetas <code>presentacion</code>, <code>negocio</code> y <code>persistencia</code>.</div><label class="hecho"><input type="checkbox" data-paso="2"> Paso 2 hecho</label></div></section><section class="paso" id="p3"><h2><span class="num">3</span> Capa de persistencia<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">Sabe guardar datos y pedirlos fuera. No decide nada.</p><div class="cuerpo" hidden><details class="nodo"><summary><code>Estado.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/persistencia/Estado.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.persistencia;
+
+<span class="t-kw">public</span> <span class="t-kw">enum</span> <span class="t-typ">Estado</span> { <span class="t-typ">ABIERTO</span>, <span class="t-typ">RESUELTO</span> }</code></pre></details><details class="nodo"><summary><code>Origen.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/persistencia/Origen.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.persistencia;
+
+<span class="t-com">/** Quién dio la solución. */</span>
+<span class="t-kw">public</span> <span class="t-kw">enum</span> <span class="t-typ">Origen</span> { <span class="t-typ">MANUAL</span>, <span class="t-typ">IA</span> }</code></pre></details><details class="nodo"><summary><code>Incidente.java</code> <small>la tabla</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/persistencia/Incidente.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.persistencia;
+
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">Column</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">Entity</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">EnumType</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">Enumerated</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">GeneratedValue</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">GenerationType</span>;
+<span class="t-kw">import</span> jakarta.persistence.<span class="t-typ">Id</span>;
+<span class="t-kw">import</span> java.time.<span class="t-typ">Instant</span>;
+
+<span class="t-ann">@Entity</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">Incidente</span> {
+
+    <span class="t-ann">@Id</span>
+    <span class="t-ann">@GeneratedValue</span>(strategy = <span class="t-typ">GenerationType</span>.<span class="t-typ">IDENTITY</span>)
+    <span class="t-kw">private</span> <span class="t-typ">Long</span> id;
+
+    <span class="t-ann">@Column</span>(nullable = <span class="t-kw">false</span>, length = <span class="t-num">200</span>)
+    <span class="t-kw">private</span> <span class="t-typ">String</span> titulo;
+
+    <span class="t-ann">@Column</span>(nullable = <span class="t-kw">false</span>, length = <span class="t-num">2000</span>)
+    <span class="t-kw">private</span> <span class="t-typ">String</span> descripcion;
+
+    <span class="t-ann">@Enumerated</span>(<span class="t-typ">EnumType</span>.<span class="t-typ">STRING</span>)
+    <span class="t-ann">@Column</span>(nullable = <span class="t-kw">false</span>)
+    <span class="t-kw">private</span> <span class="t-typ">Estado</span> estado = <span class="t-typ">Estado</span>.<span class="t-typ">ABIERTO</span>;
+
+    <span class="t-ann">@Column</span>(length = <span class="t-num">5000</span>)
+    <span class="t-kw">private</span> <span class="t-typ">String</span> solucion;
+
+    <span class="t-ann">@Enumerated</span>(<span class="t-typ">EnumType</span>.<span class="t-typ">STRING</span>)
+    <span class="t-kw">private</span> <span class="t-typ">Origen</span> origen;
+
+    <span class="t-ann">@Column</span>(nullable = <span class="t-kw">false</span>)
+    <span class="t-kw">private</span> <span class="t-typ">Instant</span> creado = <span class="t-typ">Instant</span>.<span class="t-fn">now</span>();
+
+    <span class="t-kw">protected</span> <span class="t-typ">Incidente</span>() {
+        <span class="t-com">// lo exige JPA</span>
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">Incidente</span>(<span class="t-typ">String</span> titulo, <span class="t-typ">String</span> descripcion) {
+        <span class="t-kw">this</span>.titulo = titulo;
+        <span class="t-kw">this</span>.descripcion = descripcion;
+    }
+
+    <span class="t-kw">public</span> <span class="t-kw">void</span> <span class="t-fn">resolver</span>(<span class="t-typ">String</span> solucion, <span class="t-typ">Origen</span> origen) {
+        <span class="t-kw">this</span>.solucion = solucion;
+        <span class="t-kw">this</span>.origen = origen;
+        <span class="t-kw">this</span>.estado = <span class="t-typ">Estado</span>.<span class="t-typ">RESUELTO</span>;
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">Long</span> <span class="t-fn">getId</span>() { <span class="t-kw">return</span> id; }
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">getTitulo</span>() { <span class="t-kw">return</span> titulo; }
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">getDescripcion</span>() { <span class="t-kw">return</span> descripcion; }
+    <span class="t-kw">public</span> <span class="t-typ">Estado</span> <span class="t-fn">getEstado</span>() { <span class="t-kw">return</span> estado; }
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">getSolucion</span>() { <span class="t-kw">return</span> solucion; }
+    <span class="t-kw">public</span> <span class="t-typ">Origen</span> <span class="t-fn">getOrigen</span>() { <span class="t-kw">return</span> origen; }
+    <span class="t-kw">public</span> <span class="t-typ">Instant</span> <span class="t-fn">getCreado</span>() { <span class="t-kw">return</span> creado; }
+}</code></pre></details><details class="nodo"><summary><code>IncidenteRepository.java</code> <small>guardar y listar</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/persistencia/IncidenteRepository.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.persistencia;
+
+<span class="t-kw">import</span> java.util.<span class="t-typ">List</span>;
+<span class="t-kw">import</span> org.springframework.data.jpa.repository.<span class="t-typ">JpaRepository</span>;
+
+<span class="t-com">/** Spring genera la implementación: no hay que escribir SQL. */</span>
+<span class="t-kw">public</span> <span class="t-kw">interface</span> <span class="t-typ">IncidenteRepository</span> <span class="t-kw">extends</span> <span class="t-typ">JpaRepository</span>&lt;<span class="t-typ">Incidente</span>, <span class="t-typ">Long</span>&gt; {
+    <span class="t-typ">List</span>&lt;<span class="t-typ">Incidente</span>&gt; <span class="t-fn">findAllByOrderByIdDesc</span>();
+}</code></pre></details><details class="nodo"><summary><code>ClienteRag.java</code> <small>el curl escrito en Java</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/persistencia/ClienteRag.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.persistencia;
+
+<span class="t-kw">import</span> java.net.http.<span class="t-typ">HttpClient</span>;
+<span class="t-kw">import</span> java.time.<span class="t-typ">Duration</span>;
+<span class="t-kw">import</span> org.springframework.beans.factory.annotation.<span class="t-typ">Value</span>;
+<span class="t-kw">import</span> org.springframework.http.<span class="t-typ">MediaType</span>;
+<span class="t-kw">import</span> org.springframework.http.client.<span class="t-typ">JdkClientHttpRequestFactory</span>;
+<span class="t-kw">import</span> org.springframework.stereotype.<span class="t-typ">Component</span>;
+<span class="t-kw">import</span> org.springframework.web.client.<span class="t-typ">RestClient</span>;
+
+<span class="t-com">/** Acceso al conocimiento externo: el flujo RAG publicado en n8n. */</span>
+<span class="t-ann">@Component</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">ClienteRag</span> {
+
+    <span class="t-kw">private</span> <span class="t-kw">record</span> <span class="t-typ">Pregunta</span>(<span class="t-typ">String</span> pregunta) {}
+    <span class="t-kw">private</span> <span class="t-kw">record</span> <span class="t-typ">Respuesta</span>(<span class="t-typ">String</span> response) {}
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">RestClient</span> http;
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">String</span> apiKey;
+
+    <span class="t-kw">public</span> <span class="t-typ">ClienteRag</span>(<span class="t-ann">@Value</span>(<span class="t-str">"${n8n.url}"</span>) <span class="t-typ">String</span> url, <span class="t-ann">@Value</span>(<span class="t-str">"${n8n.api-key}"</span>) <span class="t-typ">String</span> apiKey) {
+        <span class="t-typ">HttpClient</span> cliente = <span class="t-typ">HttpClient</span>.<span class="t-fn">newBuilder</span>()
+                .<span class="t-fn">version</span>(<span class="t-typ">HttpClient</span>.<span class="t-typ">Version</span>.<span class="t-typ">HTTP_1_1</span>)
+                .<span class="t-fn">connectTimeout</span>(<span class="t-typ">Duration</span>.<span class="t-fn">ofSeconds</span>(<span class="t-num">5</span>))
+                .<span class="t-fn">build</span>();
+        <span class="t-typ">JdkClientHttpRequestFactory</span> fabrica = <span class="t-kw">new</span> <span class="t-typ">JdkClientHttpRequestFactory</span>(cliente);
+        fabrica.<span class="t-fn">setReadTimeout</span>(<span class="t-typ">Duration</span>.<span class="t-fn">ofSeconds</span>(<span class="t-num">120</span>)); <span class="t-com">// un modelo en CPU tarda</span>
+        <span class="t-kw">this</span>.http = <span class="t-typ">RestClient</span>.<span class="t-fn">builder</span>().<span class="t-fn">baseUrl</span>(url).<span class="t-fn">requestFactory</span>(fabrica).<span class="t-fn">build</span>();
+        <span class="t-kw">this</span>.apiKey = apiKey;
+    }
+
+    <span class="t-com">/** Equivale al curl: cabecera api-key, Basic Auth y el JSON {"pregunta": "..."}. */</span>
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">preguntar</span>(<span class="t-typ">String</span> pregunta) {
+        <span class="t-typ">Respuesta</span> respuesta = http.<span class="t-fn">post</span>()
+                .<span class="t-fn">header</span>(<span class="t-str">"api-key"</span>, apiKey)
+                .<span class="t-fn">headers</span>(h -&gt; h.<span class="t-fn">setBasicAuth</span>(<span class="t-str">"api-key"</span>, apiKey))
+                .<span class="t-fn">contentType</span>(<span class="t-typ">MediaType</span>.<span class="t-typ">APPLICATION_JSON</span>)
+                .<span class="t-fn">body</span>(<span class="t-kw">new</span> <span class="t-typ">Pregunta</span>(pregunta))
+                .<span class="t-fn">retrieve</span>()
+                .<span class="t-fn">body</span>(<span class="t-typ">Respuesta</span>.<span class="t-kw">class</span>);
+        <span class="t-kw">return</span> respuesta == <span class="t-kw">null</span> ? <span class="t-kw">null</span> : respuesta.<span class="t-fn">response</span>();
+    }
+}</code></pre></details><p class="accion">Cómo se traduce el curl:</p><div class="tabla"><table><tr><th>En el curl</th><th>En <code>ClienteRag</code></th></tr><tr><td><code>POST …/webhook/rag</code></td><td><code>http.post()</code> con la URL de <code>application.yml</code></td></tr><tr><td><code>--header 'api-key: 123456'</code></td><td><code>.header("api-key", apiKey)</code></td></tr><tr><td><code>--auth-basic-username / password</code></td><td><code>h.setBasicAuth("api-key", apiKey)</code></td></tr><tr><td><code>--body '{"pregunta":…}'</code></td><td><code>.body(new Pregunta(pregunta))</code></td></tr><tr><td><code>{"response":…}</code></td><td><code>record Respuesta(String response)</code></td></tr></table></div><div class="ver">✅ <b>Debes ver:</b> cinco archivos en <code>persistencia/</code>.</div><label class="hecho"><input type="checkbox" data-paso="3"> Paso 3 hecho</label></div></section><section class="paso" id="p4"><h2><span class="num">4</span> Capa de negocio<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">Aquí viven las reglas del sistema.</p><div class="cuerpo" hidden><ul><li>Un incidente nace <code>ABIERTO</code>.</li><li>La IA <b>propone</b>; la persona decide si resuelve.</li><li>Un incidente <code>RESUELTO</code> no se vuelve a resolver ni a consultar.</li><li>Si n8n falla, se avisa con un mensaje claro.</li></ul><details class="nodo"><summary><code>IncidenteService.java</code> <small>reglas de incidentes</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/negocio/IncidenteService.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.negocio;
+
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">Estado</span>;
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">Incidente</span>;
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">IncidenteRepository</span>;
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">Origen</span>;
+<span class="t-kw">import</span> java.util.<span class="t-typ">List</span>;
+<span class="t-kw">import</span> org.springframework.stereotype.<span class="t-typ">Service</span>;
+
+<span class="t-com">/** Las reglas del sistema viven aquí. */</span>
+<span class="t-ann">@Service</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">IncidenteService</span> {
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">IncidenteRepository</span> repositorio;
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">AsistenteService</span> asistente;
+
+    <span class="t-kw">public</span> <span class="t-typ">IncidenteService</span>(<span class="t-typ">IncidenteRepository</span> repositorio, <span class="t-typ">AsistenteService</span> asistente) {
+        <span class="t-kw">this</span>.repositorio = repositorio;
+        <span class="t-kw">this</span>.asistente = asistente;
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">List</span>&lt;<span class="t-typ">Incidente</span>&gt; <span class="t-fn">listar</span>() {
+        <span class="t-kw">return</span> repositorio.<span class="t-fn">findAllByOrderByIdDesc</span>();
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">Incidente</span> <span class="t-fn">crear</span>(<span class="t-typ">String</span> titulo, <span class="t-typ">String</span> descripcion) {
+        <span class="t-kw">return</span> repositorio.<span class="t-fn">save</span>(<span class="t-kw">new</span> <span class="t-typ">Incidente</span>(titulo.<span class="t-fn">strip</span>(), descripcion.<span class="t-fn">strip</span>()));
+    }
+
+    <span class="t-com">/** Pide una propuesta a la IA. No cambia el incidente: la persona decide. */</span>
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">sugerirSolucion</span>(<span class="t-typ">Long</span> id) {
+        <span class="t-typ">Incidente</span> incidente = <span class="t-fn">buscarAbierto</span>(id);
+        <span class="t-kw">return</span> asistente.<span class="t-fn">preguntar</span>(incidente.<span class="t-fn">getTitulo</span>() + <span class="t-str">". "</span> + incidente.<span class="t-fn">getDescripcion</span>());
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">Incidente</span> <span class="t-fn">resolver</span>(<span class="t-typ">Long</span> id, <span class="t-typ">String</span> solucion, <span class="t-typ">Origen</span> origen) {
+        <span class="t-typ">Incidente</span> incidente = <span class="t-fn">buscarAbierto</span>(id);
+        incidente.<span class="t-fn">resolver</span>(solucion.<span class="t-fn">strip</span>(), origen);
+        <span class="t-kw">return</span> repositorio.<span class="t-fn">save</span>(incidente);
+    }
+
+    <span class="t-kw">private</span> <span class="t-typ">Incidente</span> <span class="t-fn">buscarAbierto</span>(<span class="t-typ">Long</span> id) {
+        <span class="t-typ">Incidente</span> incidente = repositorio.<span class="t-fn">findById</span>(id).<span class="t-fn">orElseThrow</span>(() -&gt; <span class="t-kw">new</span> <span class="t-typ">NoEncontradoException</span>(id));
+        <span class="t-kw">if</span> (incidente.<span class="t-fn">getEstado</span>() == <span class="t-typ">Estado</span>.<span class="t-typ">RESUELTO</span>) {
+            <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-typ">ReglaException</span>(<span class="t-str">"El incidente "</span> + id + <span class="t-str">" ya está resuelto"</span>);
+        }
+        <span class="t-kw">return</span> incidente;
+    }
+}</code></pre></details><details class="nodo"><summary><code>AsistenteService.java</code> <small>consulta a la IA</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/negocio/AsistenteService.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.negocio;
+
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">ClienteRag</span>;
+<span class="t-kw">import</span> org.springframework.stereotype.<span class="t-typ">Service</span>;
+<span class="t-kw">import</span> org.springframework.web.client.<span class="t-typ">RestClientException</span>;
+
+<span class="t-ann">@Service</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">AsistenteService</span> {
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">ClienteRag</span> rag;
+
+    <span class="t-kw">public</span> <span class="t-typ">AsistenteService</span>(<span class="t-typ">ClienteRag</span> rag) {
+        <span class="t-kw">this</span>.rag = rag;
+    }
+
+    <span class="t-kw">public</span> <span class="t-typ">String</span> <span class="t-fn">preguntar</span>(<span class="t-typ">String</span> pregunta) {
+        <span class="t-typ">String</span> respuesta;
+        <span class="t-kw">try</span> {
+            respuesta = rag.<span class="t-fn">preguntar</span>(pregunta);
+        } <span class="t-kw">catch</span> (<span class="t-typ">RestClientException</span> e) {
+            <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-typ">AsistenteException</span>(<span class="t-str">"El asistente no está disponible. Revisa que n8n esté encendido "</span>
+                    + <span class="t-str">"y el workflow publicado."</span>, e);
+        }
+        <span class="t-kw">if</span> (respuesta == <span class="t-kw">null</span> || respuesta.<span class="t-fn">isBlank</span>()) {
+            <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-typ">AsistenteException</span>(<span class="t-str">"El asistente respondió vacío."</span>, <span class="t-kw">null</span>);
+        }
+        <span class="t-kw">return</span> respuesta;
+    }
+}</code></pre></details><details class="nodo"><summary><code>NoEncontradoException.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/negocio/NoEncontradoException.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.negocio;
+
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">NoEncontradoException</span> <span class="t-kw">extends</span> <span class="t-typ">RuntimeException</span> {
+    <span class="t-kw">public</span> <span class="t-typ">NoEncontradoException</span>(<span class="t-typ">Long</span> id) {
+        <span class="t-kw">super</span>(<span class="t-str">"No existe el incidente "</span> + id);
+    }
+}</code></pre></details><details class="nodo"><summary><code>ReglaException.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/negocio/ReglaException.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.negocio;
+
+<span class="t-com">/** Se intentó algo que las reglas no permiten. */</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">ReglaException</span> <span class="t-kw">extends</span> <span class="t-typ">RuntimeException</span> {
+    <span class="t-kw">public</span> <span class="t-typ">ReglaException</span>(<span class="t-typ">String</span> mensaje) {
+        <span class="t-kw">super</span>(mensaje);
+    }
+}</code></pre></details><details class="nodo"><summary><code>AsistenteException.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/negocio/AsistenteException.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.negocio;
+
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">AsistenteException</span> <span class="t-kw">extends</span> <span class="t-typ">RuntimeException</span> {
+    <span class="t-kw">public</span> <span class="t-typ">AsistenteException</span>(<span class="t-typ">String</span> mensaje, <span class="t-typ">Throwable</span> causa) {
+        <span class="t-kw">super</span>(mensaje, causa);
+    }
+}</code></pre></details><div class="ver">✅ <b>Debes ver:</b> cinco archivos en <code>negocio/</code>, ninguno con nada de HTTP de entrada.</div><label class="hecho"><input type="checkbox" data-paso="4"> Paso 4 hecho</label></div></section><section class="paso" id="p5"><h2><span class="num">5</span> Capa de presentación<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">Traduce HTTP a llamadas del negocio. Nada más.</p><div class="cuerpo" hidden><div class="tabla"><table><tr><th>Método y ruta</th><th>Hace</th><th>Errores</th></tr><tr><td><code>GET /api/incidentes</code></td><td>Lista</td><td></td></tr><tr><td><code>POST /api/incidentes</code></td><td>Registra</td><td>400</td></tr><tr><td><code>POST /api/incidentes/{id}/asistente</code></td><td>Pide solución a la IA</td><td>404 · 409 · 502</td></tr><tr><td><code>POST /api/incidentes/{id}/resolver</code></td><td>Guarda la solución (<code>IA</code> o <code>MANUAL</code>)</td><td>400 · 404 · 409</td></tr><tr><td><code>POST /api/asistente</code></td><td>Pregunta libre</td><td>400 · 502</td></tr></table></div><details class="nodo"><summary><code>IncidenteController.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/presentacion/IncidenteController.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.presentacion;
+
+<span class="t-kw">import</span> com.soportesimple.negocio.<span class="t-typ">IncidenteService</span>;
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">Incidente</span>;
+<span class="t-kw">import</span> com.soportesimple.persistencia.<span class="t-typ">Origen</span>;
+<span class="t-kw">import</span> jakarta.validation.<span class="t-typ">Valid</span>;
+<span class="t-kw">import</span> jakarta.validation.constraints.<span class="t-typ">NotBlank</span>;
+<span class="t-kw">import</span> jakarta.validation.constraints.<span class="t-typ">NotNull</span>;
+<span class="t-kw">import</span> jakarta.validation.constraints.<span class="t-typ">Size</span>;
+<span class="t-kw">import</span> java.util.<span class="t-typ">List</span>;
+<span class="t-kw">import</span> org.springframework.http.<span class="t-typ">HttpStatus</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">GetMapping</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">PathVariable</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">PostMapping</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RequestBody</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RequestMapping</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">ResponseStatus</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RestController</span>;
+
+<span class="t-ann">@RestController</span>
+<span class="t-ann">@RequestMapping</span>(<span class="t-str">"/api/incidentes"</span>)
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">IncidenteController</span> {
+
+    <span class="t-kw">record</span> <span class="t-typ">NuevoIncidente</span>(<span class="t-ann">@NotBlank</span> <span class="t-ann">@Size</span>(max = <span class="t-num">200</span>) <span class="t-typ">String</span> titulo,
+                          <span class="t-ann">@NotBlank</span> <span class="t-ann">@Size</span>(max = <span class="t-num">2000</span>) <span class="t-typ">String</span> descripcion) {}
+
+    <span class="t-kw">record</span> <span class="t-typ">Resolucion</span>(<span class="t-ann">@NotBlank</span> <span class="t-ann">@Size</span>(max = <span class="t-num">5000</span>) <span class="t-typ">String</span> solucion, <span class="t-ann">@NotNull</span> <span class="t-typ">Origen</span> origen) {}
+
+    <span class="t-kw">record</span> <span class="t-typ">Sugerencia</span>(<span class="t-typ">String</span> respuesta) {}
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">IncidenteService</span> servicio;
+
+    <span class="t-kw">public</span> <span class="t-typ">IncidenteController</span>(<span class="t-typ">IncidenteService</span> servicio) {
+        <span class="t-kw">this</span>.servicio = servicio;
+    }
+
+    <span class="t-ann">@GetMapping</span>
+    <span class="t-kw">public</span> <span class="t-typ">List</span>&lt;<span class="t-typ">Incidente</span>&gt; <span class="t-fn">listar</span>() {
+        <span class="t-kw">return</span> servicio.<span class="t-fn">listar</span>();
+    }
+
+    <span class="t-ann">@PostMapping</span>
+    <span class="t-ann">@ResponseStatus</span>(<span class="t-typ">HttpStatus</span>.<span class="t-typ">CREATED</span>)
+    <span class="t-kw">public</span> <span class="t-typ">Incidente</span> <span class="t-fn">crear</span>(<span class="t-ann">@Valid</span> <span class="t-ann">@RequestBody</span> <span class="t-typ">NuevoIncidente</span> datos) {
+        <span class="t-kw">return</span> servicio.<span class="t-fn">crear</span>(datos.<span class="t-fn">titulo</span>(), datos.<span class="t-fn">descripcion</span>());
+    }
+
+    <span class="t-ann">@PostMapping</span>(<span class="t-str">"/{id}/asistente"</span>)
+    <span class="t-kw">public</span> <span class="t-typ">Sugerencia</span> <span class="t-fn">sugerir</span>(<span class="t-ann">@PathVariable</span> <span class="t-typ">Long</span> id) {
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Sugerencia</span>(servicio.<span class="t-fn">sugerirSolucion</span>(id));
+    }
+
+    <span class="t-ann">@PostMapping</span>(<span class="t-str">"/{id}/resolver"</span>)
+    <span class="t-kw">public</span> <span class="t-typ">Incidente</span> <span class="t-fn">resolver</span>(<span class="t-ann">@PathVariable</span> <span class="t-typ">Long</span> id, <span class="t-ann">@Valid</span> <span class="t-ann">@RequestBody</span> <span class="t-typ">Resolucion</span> datos) {
+        <span class="t-kw">return</span> servicio.<span class="t-fn">resolver</span>(id, datos.<span class="t-fn">solucion</span>(), datos.<span class="t-fn">origen</span>());
+    }
+}</code></pre></details><details class="nodo"><summary><code>AsistenteController.java</code> <small></small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/presentacion/AsistenteController.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.presentacion;
+
+<span class="t-kw">import</span> com.soportesimple.negocio.<span class="t-typ">AsistenteService</span>;
+<span class="t-kw">import</span> jakarta.validation.<span class="t-typ">Valid</span>;
+<span class="t-kw">import</span> jakarta.validation.constraints.<span class="t-typ">NotBlank</span>;
+<span class="t-kw">import</span> jakarta.validation.constraints.<span class="t-typ">Size</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">PostMapping</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RequestBody</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RestController</span>;
+
+<span class="t-ann">@RestController</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">AsistenteController</span> {
+
+    <span class="t-kw">record</span> <span class="t-typ">Consulta</span>(<span class="t-ann">@NotBlank</span> <span class="t-ann">@Size</span>(max = <span class="t-num">2000</span>) <span class="t-typ">String</span> pregunta) {}
+
+    <span class="t-kw">record</span> <span class="t-typ">Respuesta</span>(<span class="t-typ">String</span> respuesta) {}
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">AsistenteService</span> asistente;
+
+    <span class="t-kw">public</span> <span class="t-typ">AsistenteController</span>(<span class="t-typ">AsistenteService</span> asistente) {
+        <span class="t-kw">this</span>.asistente = asistente;
+    }
+
+    <span class="t-ann">@PostMapping</span>(<span class="t-str">"/api/asistente"</span>)
+    <span class="t-kw">public</span> <span class="t-typ">Respuesta</span> <span class="t-fn">preguntar</span>(<span class="t-ann">@Valid</span> <span class="t-ann">@RequestBody</span> <span class="t-typ">Consulta</span> consulta) {
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Respuesta</span>(asistente.<span class="t-fn">preguntar</span>(consulta.<span class="t-fn">pregunta</span>()));
+    }
+}</code></pre></details><details class="nodo"><summary><code>ManejadorErrores.java</code> <small>errores → códigos HTTP</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/presentacion/ManejadorErrores.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.presentacion;
+
+<span class="t-kw">import</span> com.soportesimple.negocio.<span class="t-typ">AsistenteException</span>;
+<span class="t-kw">import</span> com.soportesimple.negocio.<span class="t-typ">NoEncontradoException</span>;
+<span class="t-kw">import</span> com.soportesimple.negocio.<span class="t-typ">ReglaException</span>;
+<span class="t-kw">import</span> org.slf4j.<span class="t-typ">LoggerFactory</span>;
+<span class="t-kw">import</span> org.springframework.http.<span class="t-typ">HttpStatus</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.<span class="t-typ">MethodArgumentNotValidException</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">ExceptionHandler</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">ResponseStatus</span>;
+<span class="t-kw">import</span> org.springframework.web.bind.annotation.<span class="t-typ">RestControllerAdvice</span>;
+
+<span class="t-com">/** Traduce los errores del negocio a respuestas HTTP. */</span>
+<span class="t-ann">@RestControllerAdvice</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">ManejadorErrores</span> {
+
+    <span class="t-kw">record</span> <span class="t-typ">Error</span>(<span class="t-typ">String</span> mensaje) {}
+
+    <span class="t-ann">@ExceptionHandler</span>(<span class="t-typ">MethodArgumentNotValidException</span>.<span class="t-kw">class</span>)
+    <span class="t-ann">@ResponseStatus</span>(<span class="t-typ">HttpStatus</span>.<span class="t-typ">BAD_REQUEST</span>)
+    <span class="t-typ">Error</span> <span class="t-fn">datosInvalidos</span>() {
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Error</span>(<span class="t-str">"Revisa los datos: hay campos vacíos o demasiado largos"</span>);
+    }
+
+    <span class="t-ann">@ExceptionHandler</span>(<span class="t-typ">NoEncontradoException</span>.<span class="t-kw">class</span>)
+    <span class="t-ann">@ResponseStatus</span>(<span class="t-typ">HttpStatus</span>.<span class="t-typ">NOT_FOUND</span>)
+    <span class="t-typ">Error</span> <span class="t-fn">noEncontrado</span>(<span class="t-typ">NoEncontradoException</span> e) {
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Error</span>(e.<span class="t-fn">getMessage</span>());
+    }
+
+    <span class="t-ann">@ExceptionHandler</span>(<span class="t-typ">ReglaException</span>.<span class="t-kw">class</span>)
+    <span class="t-ann">@ResponseStatus</span>(<span class="t-typ">HttpStatus</span>.<span class="t-typ">CONFLICT</span>)
+    <span class="t-typ">Error</span> <span class="t-fn">regla</span>(<span class="t-typ">ReglaException</span> e) {
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Error</span>(e.<span class="t-fn">getMessage</span>());
+    }
+
+    <span class="t-ann">@ExceptionHandler</span>(<span class="t-typ">AsistenteException</span>.<span class="t-kw">class</span>)
+    <span class="t-ann">@ResponseStatus</span>(<span class="t-typ">HttpStatus</span>.<span class="t-typ">BAD_GATEWAY</span>)
+    <span class="t-typ">Error</span> <span class="t-fn">asistente</span>(<span class="t-typ">AsistenteException</span> e) {
+        <span class="t-typ">LoggerFactory</span>.<span class="t-fn">getLogger</span>(<span class="t-typ">ManejadorErrores</span>.<span class="t-kw">class</span>).<span class="t-fn">warn</span>(e.<span class="t-fn">getMessage</span>(), e);
+        <span class="t-kw">return</span> <span class="t-kw">new</span> <span class="t-typ">Error</span>(e.<span class="t-fn">getMessage</span>());
+    }
+}</code></pre></details><details class="nodo"><summary><code>CorsConfig.java</code> <small>deja llamar al frontend</small></summary><p class="ruta">📄 <code>backend/src/main/java/com/soportesimple/presentacion/CorsConfig.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple.presentacion;
+
+<span class="t-kw">import</span> org.springframework.beans.factory.annotation.<span class="t-typ">Value</span>;
+<span class="t-kw">import</span> org.springframework.context.annotation.<span class="t-typ">Configuration</span>;
+<span class="t-kw">import</span> org.springframework.web.servlet.config.annotation.<span class="t-typ">CorsRegistry</span>;
+<span class="t-kw">import</span> org.springframework.web.servlet.config.annotation.<span class="t-typ">WebMvcConfigurer</span>;
+
+<span class="t-com">/** El frontend corre en otro puerto: el navegador solo lo deja llamar si el backend lo permite. */</span>
+<span class="t-ann">@Configuration</span>
+<span class="t-kw">public</span> <span class="t-kw">class</span> <span class="t-typ">CorsConfig</span> <span class="t-kw">implements</span> <span class="t-typ">WebMvcConfigurer</span> {
+
+    <span class="t-kw">private</span> <span class="t-kw">final</span> <span class="t-typ">String</span>[] origenes;
+
+    <span class="t-kw">public</span> <span class="t-typ">CorsConfig</span>(<span class="t-ann">@Value</span>(<span class="t-str">"${app.cors.origenes}"</span>) <span class="t-typ">String</span>[] origenes) {
+        <span class="t-kw">this</span>.origenes = origenes;
+    }
+
+    <span class="t-ann">@Override</span>
+    <span class="t-kw">public</span> <span class="t-kw">void</span> <span class="t-fn">addCorsMappings</span>(<span class="t-typ">CorsRegistry</span> registro) {
+        registro.<span class="t-fn">addMapping</span>(<span class="t-str">"/api/**"</span>)
+                .<span class="t-fn">allowedOrigins</span>(origenes)
+                .<span class="t-fn">allowedMethods</span>(<span class="t-str">"GET"</span>, <span class="t-str">"POST"</span>);
+    }
+}</code></pre></details><div class="nota">🔀 El frontend está en otro puerto (otro <i>origen</i>). Sin CORS, el navegador bloquea sus llamadas.</div><div class="ver">✅ <b>Debes ver:</b> cuatro archivos en <code>presentacion/</code>.</div><label class="hecho"><input type="checkbox" data-paso="5"> Paso 5 hecho</label></div></section><section class="paso" id="p6"><h2><span class="num">6</span> El frontend<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">HTML, CSS y JavaScript sin frameworks, en su propia carpeta.</p><div class="cuerpo" hidden><div class="flujo"><span>📄 index.html</span><b>→</b><span>🖱️ app.js</span><b>→</b><span>📡 api.js</span><b>→</b><span>🚪 Backend <code>:9191</code></span></div><div class="tabla"><table><tr><th>Archivo</th><th>Se encarga de</th></tr><tr><td><code>index.html</code></td><td>La estructura</td></tr><tr><td><code>css/estilos.css</code></td><td>La apariencia</td></tr><tr><td><code>js/config.js</code></td><td>Dónde está el backend</td></tr><tr><td><code>js/api.js</code></td><td>Las llamadas HTTP</td></tr><tr><td><code>js/app.js</code></td><td>Pintar y atender botones</td></tr></table></div><details class="nodo"><summary><code>index.html</code> <small></small></summary><p class="ruta">📄 <code>frontend/index.html</code></p><pre data-lang="html"><code><span class="t-tag">&lt;!doctype</span> html<span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;html</span> <span class="t-attr">lang</span>=<span class="t-str">"es"</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;head</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;meta</span> <span class="t-attr">charset</span>=<span class="t-str">"utf-8"</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;meta</span> <span class="t-attr">name</span>=<span class="t-str">"viewport"</span> <span class="t-attr">content</span>=<span class="t-str">"width=device-width, initial-scale=1"</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;title</span><span class="t-tag">&gt;</span>Soporte TI simple<span class="t-tag">&lt;/title</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;link</span> <span class="t-attr">rel</span>=<span class="t-str">"stylesheet"</span> <span class="t-attr">href</span>=<span class="t-str">"css/estilos.css"</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/head</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;body</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;h1</span><span class="t-tag">&gt;</span>🛠️ Soporte TI<span class="t-tag">&lt;/h1</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;p</span> <span class="t-attr">id</span>=<span class="t-str">"aviso"</span> <span class="t-attr">role</span>=<span class="t-str">"alert"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/p</span><span class="t-tag">&gt;</span>
+
+<span class="t-tag">&lt;section</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;h2</span><span class="t-tag">&gt;</span>Pregunta al asistente<span class="t-tag">&lt;/h2</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;form</span> <span class="t-attr">id</span>=<span class="t-str">"consulta"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;label</span><span class="t-tag">&gt;</span>Pregunta <span class="t-tag">&lt;input</span> <span class="t-attr">name</span>=<span class="t-str">"pregunta"</span> required <span class="t-attr">maxlength</span>=<span class="t-str">"2000"</span> <span class="t-attr">placeholder</span>=<span class="t-str">"¿Cuál es el horario de atención?"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/label</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;button</span><span class="t-tag">&gt;</span>Preguntar<span class="t-tag">&lt;/button</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/form</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;div</span> <span class="t-attr">id</span>=<span class="t-str">"respuesta"</span> <span class="t-attr">aria-live</span>=<span class="t-str">"polite"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/section</span><span class="t-tag">&gt;</span>
+
+<span class="t-tag">&lt;section</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;h2</span><span class="t-tag">&gt;</span>Nuevo incidente<span class="t-tag">&lt;/h2</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;form</span> <span class="t-attr">id</span>=<span class="t-str">"nuevo"</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;label</span><span class="t-tag">&gt;</span>Título <span class="t-tag">&lt;input</span> <span class="t-attr">name</span>=<span class="t-str">"titulo"</span> required <span class="t-attr">maxlength</span>=<span class="t-str">"200"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/label</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;label</span><span class="t-tag">&gt;</span>Descripción <span class="t-tag">&lt;textarea</span> <span class="t-attr">name</span>=<span class="t-str">"descripcion"</span> required <span class="t-attr">maxlength</span>=<span class="t-str">"2000"</span> <span class="t-attr">rows</span>=<span class="t-str">"3"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/textarea</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/label</span><span class="t-tag">&gt;</span>
+    <span class="t-tag">&lt;button</span><span class="t-tag">&gt;</span>Registrar<span class="t-tag">&lt;/button</span><span class="t-tag">&gt;</span>
+  <span class="t-tag">&lt;/form</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/section</span><span class="t-tag">&gt;</span>
+
+<span class="t-tag">&lt;h2</span><span class="t-tag">&gt;</span>Incidentes<span class="t-tag">&lt;/h2</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;div</span> <span class="t-attr">id</span>=<span class="t-str">"lista"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/div</span><span class="t-tag">&gt;</span>
+
+<span class="t-tag">&lt;script</span> <span class="t-attr">type</span>=<span class="t-str">"module"</span> <span class="t-attr">src</span>=<span class="t-str">"js/app.js"</span><span class="t-tag">&gt;</span><span class="t-tag">&lt;/script</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/body</span><span class="t-tag">&gt;</span>
+<span class="t-tag">&lt;/html</span><span class="t-tag">&gt;</span></code></pre></details><details class="nodo"><summary><code>estilos.css</code> <small></small></summary><p class="ruta">📄 <code>frontend/css/estilos.css</code></p><pre data-lang="css"><code><span class="t-tag">body</span> {
+  <span class="t-attr">font</span>: <span class="t-num">16px</span>/<span class="t-num">1.5</span> system-ui, sans-serif;
+  <span class="t-attr">max-width</span>: <span class="t-num">760px</span>;
+  <span class="t-attr">margin</span>: <span class="t-num">0</span> auto;
+  <span class="t-attr">padding</span>: <span class="t-num">1rem</span>;
+  <span class="t-attr">background</span>: <span class="t-num">#f6f4ee</span>;
+  <span class="t-attr">color</span>: <span class="t-num">#1f2937</span>;
+}
+
+<span class="t-tag">section</span>, <span class="t-tag">article</span> {
+  <span class="t-attr">background</span>: <span class="t-num">#fff</span>;
+  <span class="t-attr">border</span>: <span class="t-num">1px</span> solid <span class="t-num">#e5e1d6</span>;
+  <span class="t-attr">border-radius</span>: <span class="t-num">10px</span>;
+  <span class="t-attr">padding</span>: <span class="t-num">1rem</span>;
+  <span class="t-attr">margin-bottom</span>: <span class="t-num">1rem</span>;
+}
+
+<span class="t-tag">input</span>, <span class="t-tag">textarea</span> {
+  <span class="t-attr">width</span>: <span class="t-num">100%</span>;
+  <span class="t-attr">box-sizing</span>: border-box;
+  <span class="t-attr">font</span>: inherit;
+  <span class="t-attr">padding</span>: .<span class="t-num">4rem</span>;
+  <span class="t-attr">margin</span>: .<span class="t-num">2rem</span> <span class="t-num">0</span> .<span class="t-num">6rem</span>;
+  <span class="t-attr">border</span>: <span class="t-num">1px</span> solid <span class="t-num">#cbd5e1</span>;
+  <span class="t-attr">border-radius</span>: <span class="t-num">6px</span>;
+}
+
+<span class="t-tag">button</span> {
+  <span class="t-attr">font</span>: inherit;
+  <span class="t-attr">cursor</span>: pointer;
+  <span class="t-attr">border</span>: <span class="t-num">1px</span> solid <span class="t-num">#cbd5e1</span>;
+  <span class="t-attr">border-radius</span>: <span class="t-num">6px</span>;
+  <span class="t-attr">background</span>: <span class="t-num">#fff</span>;
+  <span class="t-attr">padding</span>: .<span class="t-num">3rem</span> .<span class="t-num">8rem</span>;
+}
+
+<span class="t-tag">.ia</span> {
+  <span class="t-attr">white-space</span>: pre-wrap;
+  <span class="t-attr">background</span>: <span class="t-num">#eff6ff</span>;
+  <span class="t-attr">border-radius</span>: <span class="t-num">8px</span>;
+  <span class="t-attr">padding</span>: .<span class="t-num">6rem</span>;
+  <span class="t-attr">margin</span>: .<span class="t-num">6rem</span> <span class="t-num">0</span>;
+}
+
+<span class="t-tag">#aviso</span> {
+  <span class="t-attr">color</span>: <span class="t-num">#991b1b</span>;
+  <span class="t-attr">min-height</span>: <span class="t-num">1.5rem</span>;
+}</code></pre></details><details class="nodo"><summary><code>config.js</code> <small></small></summary><p class="ruta">📄 <code>frontend/js/config.js</code></p><pre data-lang="js"><code><span class="t-com">/** Dirección del backend. */</span>
+export <span class="t-kw">const</span> API_URL = <span class="t-str">'http://localhost:9191/api'</span>;</code></pre></details><details class="nodo"><summary><code>api.js</code> <small></small></summary><p class="ruta">📄 <code>frontend/js/api.js</code></p><pre data-lang="js"><code><span class="t-com">// Único archivo que habla con el backend</span>
+import {API_URL} from <span class="t-str">'./config.js'</span>;
+
+<span class="t-kw">async</span> <span class="t-kw">function</span> <span class="t-fn">pedir</span>(ruta, datos) {
+  <span class="t-kw">const</span> opciones = datos &amp;&amp; {method: <span class="t-str">'POST'</span>, headers: {<span class="t-str">'Content-Type'</span>: <span class="t-str">'application/json'</span>}, body: JSON.<span class="t-fn">stringify</span>(datos)};
+  <span class="t-kw">let</span> r;
+  <span class="t-kw">try</span> {
+    r = <span class="t-kw">await</span> <span class="t-fn">fetch</span>(API_URL + ruta, opciones);
+  } <span class="t-kw">catch</span> {
+    <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-fn">Error</span>(<span class="t-str">'No hay conexión con el backend. ¿Está encendido?'</span>);
+  }
+  <span class="t-kw">const</span> json = <span class="t-kw">await</span> r.<span class="t-fn">json</span>();
+  <span class="t-kw">if</span> (!r.ok) <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-fn">Error</span>(json.mensaje || <span class="t-str">'Error '</span> + r.status);
+  <span class="t-kw">return</span> json;
+}
+
+export <span class="t-kw">const</span> listarIncidentes = () =&gt; <span class="t-fn">pedir</span>(<span class="t-str">'/incidentes'</span>);
+export <span class="t-kw">const</span> crearIncidente = (titulo, descripcion) =&gt; <span class="t-fn">pedir</span>(<span class="t-str">'/incidentes'</span>, {titulo, descripcion});
+export <span class="t-kw">const</span> pedirSolucion = id =&gt; <span class="t-fn">pedir</span>(<span class="t-str">`/incidentes/${id}/asistente`</span>, {});
+export <span class="t-kw">const</span> resolverIncidente = (id, solucion, origen) =&gt; <span class="t-fn">pedir</span>(<span class="t-str">`/incidentes/${id}/resolver`</span>, {solucion, origen});
+export <span class="t-kw">const</span> preguntar = pregunta =&gt; <span class="t-fn">pedir</span>(<span class="t-str">'/asistente'</span>, {pregunta});</code></pre></details><details class="nodo"><summary><code>app.js</code> <small></small></summary><p class="ruta">📄 <code>frontend/js/app.js</code></p><pre data-lang="js"><code><span class="t-com">// Pantalla: pinta los datos y atiende los botones</span>
+import {listarIncidentes, crearIncidente, pedirSolucion, resolverIncidente, preguntar} from <span class="t-str">'./api.js'</span>;
+
+<span class="t-kw">const</span> $ = s =&gt; document.<span class="t-fn">querySelector</span>(s);
+
+<span class="t-com">// textContent y no innerHTML: el texto del usuario o de la IA nunca se interpreta como HTML</span>
+<span class="t-kw">function</span> <span class="t-fn">crear</span>(etiqueta, texto, clase) {
+  <span class="t-kw">const</span> e = document.<span class="t-fn">createElement</span>(etiqueta);
+  <span class="t-kw">if</span> (texto) e.textContent = texto;
+  <span class="t-kw">if</span> (clase) e.className = clase;
+  <span class="t-kw">return</span> e;
+}
+
+<span class="t-com">// desactiva el botón mientras espera y muestra el error si algo falla</span>
+<span class="t-kw">async</span> <span class="t-kw">function</span> <span class="t-fn">ejecutar</span>(boton, tarea) {
+  $(<span class="t-str">'#aviso'</span>).textContent = <span class="t-str">''</span>;
+  <span class="t-kw">const</span> texto = boton.textContent;
+  boton.disabled = <span class="t-kw">true</span>;
+  boton.textContent = <span class="t-str">'Espera…'</span>;
+  <span class="t-kw">try</span> { <span class="t-kw">await</span> <span class="t-fn">tarea</span>(); }
+  <span class="t-kw">catch</span> (e) { $(<span class="t-str">'#aviso'</span>).textContent = e.message; }
+  <span class="t-kw">finally</span> { boton.disabled = <span class="t-kw">false</span>; boton.textContent = texto; }
+}
+
+<span class="t-kw">function</span> <span class="t-fn">boton</span>(texto, accion) {
+  <span class="t-kw">const</span> b = <span class="t-fn">crear</span>(<span class="t-str">'button'</span>, texto);
+  b.type = <span class="t-str">'button'</span>;
+  b.onclick = () =&gt; <span class="t-fn">ejecutar</span>(b, accion);
+  <span class="t-kw">return</span> b;
+}
+
+<span class="t-kw">function</span> <span class="t-fn">tarjeta</span>(i) {
+  <span class="t-kw">const</span> caja = <span class="t-fn">crear</span>(<span class="t-str">'article'</span>);
+  caja.<span class="t-fn">append</span>(<span class="t-fn">crear</span>(<span class="t-str">'h3'</span>, <span class="t-str">`#${i.id} ${i.titulo}`</span>), <span class="t-fn">crear</span>(<span class="t-str">'p'</span>, i.descripcion), <span class="t-fn">crear</span>(<span class="t-str">'b'</span>, i.estado));
+  <span class="t-kw">if</span> (i.estado === <span class="t-str">'RESUELTO'</span>) {
+    caja.<span class="t-fn">append</span>(<span class="t-fn">crear</span>(<span class="t-str">'div'</span>, <span class="t-str">`Solución (${i.origen}):\n${i.solucion}`</span>, <span class="t-str">'ia'</span>));
+    <span class="t-kw">return</span> caja;
+  }
+  <span class="t-kw">const</span> zona = <span class="t-fn">crear</span>(<span class="t-str">'div'</span>);
+  <span class="t-kw">const</span> resolver = <span class="t-kw">async</span> (solucion, origen) =&gt; {
+    <span class="t-kw">await</span> <span class="t-fn">resolverIncidente</span>(i.id, solucion, origen);
+    <span class="t-kw">await</span> <span class="t-fn">cargar</span>();
+  };
+  <span class="t-kw">const</span> pedir = <span class="t-fn">boton</span>(<span class="t-str">'🤖 Pedir solución a la IA'</span>, <span class="t-kw">async</span> () =&gt; {
+    <span class="t-kw">const</span> {respuesta} = <span class="t-kw">await</span> <span class="t-fn">pedirSolucion</span>(i.id);
+    zona.<span class="t-fn">replaceChildren</span>(<span class="t-fn">crear</span>(<span class="t-str">'div'</span>, respuesta, <span class="t-str">'ia'</span>),
+      <span class="t-fn">boton</span>(<span class="t-str">'Sí, se solucionó'</span>, () =&gt; <span class="t-fn">resolver</span>(respuesta, <span class="t-str">'IA'</span>)),
+      <span class="t-fn">boton</span>(<span class="t-str">'No, sigue el problema'</span>, <span class="t-kw">async</span> () =&gt; zona.<span class="t-fn">replaceChildren</span>()));
+  });
+  <span class="t-kw">const</span> manual = <span class="t-fn">boton</span>(<span class="t-str">'✍️ Resolver a mano'</span>, <span class="t-kw">async</span> () =&gt; {
+    <span class="t-kw">const</span> solucion = <span class="t-fn">prompt</span>(<span class="t-str">'¿Cómo se solucionó?'</span>);
+    <span class="t-kw">if</span> (solucion &amp;&amp; solucion.<span class="t-fn">trim</span>()) <span class="t-kw">await</span> <span class="t-fn">resolver</span>(solucion, <span class="t-str">'MANUAL'</span>);
+  });
+  caja.<span class="t-fn">append</span>(<span class="t-fn">crear</span>(<span class="t-str">'br'</span>), pedir, <span class="t-str">' '</span>, manual, zona);
+  <span class="t-kw">return</span> caja;
+}
+
+<span class="t-kw">async</span> <span class="t-kw">function</span> <span class="t-fn">cargar</span>() {
+  <span class="t-kw">const</span> incidentes = <span class="t-kw">await</span> <span class="t-fn">listarIncidentes</span>();
+  $(<span class="t-str">'#lista'</span>).<span class="t-fn">replaceChildren</span>(...incidentes.<span class="t-fn">map</span>(tarjeta));
+}
+
+$(<span class="t-str">'#consulta'</span>).onsubmit = e =&gt; {
+  e.<span class="t-fn">preventDefault</span>();
+  <span class="t-fn">ejecutar</span>(e.submitter, <span class="t-kw">async</span> () =&gt; {
+    <span class="t-kw">const</span> {respuesta} = <span class="t-kw">await</span> <span class="t-fn">preguntar</span>(e.target.pregunta.value);
+    $(<span class="t-str">'#respuesta'</span>).<span class="t-fn">replaceChildren</span>(<span class="t-fn">crear</span>(<span class="t-str">'div'</span>, respuesta, <span class="t-str">'ia'</span>));
+  });
+};
+
+$(<span class="t-str">'#nuevo'</span>).onsubmit = e =&gt; {
+  e.<span class="t-fn">preventDefault</span>();
+  <span class="t-fn">ejecutar</span>(e.submitter, <span class="t-kw">async</span> () =&gt; {
+    <span class="t-kw">await</span> <span class="t-fn">crearIncidente</span>(e.target.titulo.value, e.target.descripcion.value);
+    e.target.<span class="t-fn">reset</span>();
+    <span class="t-kw">await</span> <span class="t-fn">cargar</span>();
+  });
+};
+
+<span class="t-fn">cargar</span>().<span class="t-kw">catch</span>(e =&gt; $(<span class="t-str">'#aviso'</span>).textContent = e.message);</code></pre></details><div class="nota">🛡️ El texto se pinta con <code>textContent</code>: ni el usuario ni la IA pueden inyectar HTML. La clave de n8n nunca llega al navegador.</div><div class="ver">✅ <b>Debes ver:</b> cinco archivos en <code>frontend/</code>.</div><label class="hecho"><input type="checkbox" data-paso="6"> Paso 6 hecho</label></div></section><section class="paso" id="p7"><h2><span class="num">7</span> Arranca y prueba<button type="button" class="ver-btn" aria-expanded="false">👁 Mostrar</button></h2><p class="que">Primero la prueba automática y luego la aplicación real.</p><div class="cuerpo" hidden><p class="accion">Terminal 1, el backend:</p><pre data-lang="bash"><code>cd backend
+<span class="t-fn">./mvnw</span> test
+<span class="t-fn">./mvnw</span> spring-boot:run</code></pre><p class="accion">Terminal 2, el frontend:</p><pre data-lang="bash"><code>cd frontend
+python3 <span class="t-attr">-m</span> http.server <span class="t-num">9192</span></code></pre><div class="nota">⚠️ No abras <code>index.html</code> con doble clic: los módulos de JavaScript necesitan un servidor.</div><p>Si escribiste el proyecto desde cero, usa <code>mvn</code> en lugar de <code>./mvnw</code>.</p><details class="nodo"><summary><code>SoporteSimpleTest.java</code> <small>n8n falso, sin Docker</small></summary><p class="ruta">📄 <code>backend/src/test/java/com/soportesimple/SoporteSimpleTest.java</code></p><pre data-lang="java"><code><span class="t-kw">package</span> com.soportesimple;
+
+<span class="t-kw">import</span> <span class="t-kw">static</span> org.assertj.core.api.<span class="t-typ">Assertions</span>.assertThat;
+
+<span class="t-kw">import</span> com.sun.net.httpserver.<span class="t-typ">HttpServer</span>;
+<span class="t-kw">import</span> java.io.<span class="t-typ">IOException</span>;
+<span class="t-kw">import</span> java.net.<span class="t-typ">InetSocketAddress</span>;
+<span class="t-kw">import</span> java.net.<span class="t-typ">URI</span>;
+<span class="t-kw">import</span> java.net.http.<span class="t-typ">HttpClient</span>;
+<span class="t-kw">import</span> java.net.http.<span class="t-typ">HttpRequest</span>;
+<span class="t-kw">import</span> java.net.http.<span class="t-typ">HttpResponse</span>;
+<span class="t-kw">import</span> java.nio.charset.<span class="t-typ">StandardCharsets</span>;
+<span class="t-kw">import</span> org.junit.jupiter.api.<span class="t-typ">AfterAll</span>;
+<span class="t-kw">import</span> org.junit.jupiter.api.<span class="t-typ">Test</span>;
+<span class="t-kw">import</span> org.springframework.boot.test.context.<span class="t-typ">SpringBootTest</span>;
+<span class="t-kw">import</span> org.springframework.boot.test.web.server.<span class="t-typ">LocalServerPort</span>;
+<span class="t-kw">import</span> org.springframework.test.context.<span class="t-typ">DynamicPropertyRegistry</span>;
+<span class="t-kw">import</span> org.springframework.test.context.<span class="t-typ">DynamicPropertySource</span>;
+
+<span class="t-com">/** Recorre las tres capas. Un servidor local hace de n8n. */</span>
+<span class="t-ann">@SpringBootTest</span>(webEnvironment = <span class="t-typ">SpringBootTest</span>.<span class="t-typ">WebEnvironment</span>.<span class="t-typ">RANDOM_PORT</span>,
+        properties = <span class="t-str">"spring.datasource.url=jdbc:h2:mem:prueba"</span>)
+<span class="t-kw">class</span> <span class="t-typ">SoporteSimpleTest</span> {
+
+    <span class="t-kw">static</span> <span class="t-kw">final</span> <span class="t-typ">HttpServer</span> <span class="t-typ">N8N</span> = <span class="t-fn">n8nFalso</span>();
+
+    <span class="t-ann">@LocalServerPort</span>
+    <span class="t-kw">int</span> puerto;
+
+    <span class="t-kw">static</span> <span class="t-typ">HttpServer</span> <span class="t-fn">n8nFalso</span>() {
+        <span class="t-kw">try</span> {
+            <span class="t-typ">HttpServer</span> servidor = <span class="t-typ">HttpServer</span>.<span class="t-fn">create</span>(<span class="t-kw">new</span> <span class="t-typ">InetSocketAddress</span>(<span class="t-str">"127.0.0.1"</span>, <span class="t-num">0</span>), <span class="t-num">0</span>);
+            servidor.<span class="t-fn">createContext</span>(<span class="t-str">"/webhook/rag"</span>, peticion -&gt; {
+                <span class="t-kw">boolean</span> autorizado = <span class="t-str">"clave-prueba"</span>.<span class="t-fn">equals</span>(peticion.<span class="t-fn">getRequestHeaders</span>().<span class="t-fn">getFirst</span>(<span class="t-str">"api-key"</span>));
+                <span class="t-kw">byte</span>[] cuerpo = <span class="t-str">"{\"response\":\"Reinicia el router\"}"</span>.<span class="t-fn">getBytes</span>(<span class="t-typ">StandardCharsets</span>.<span class="t-typ">UTF_8</span>);
+                peticion.<span class="t-fn">getResponseHeaders</span>().<span class="t-fn">add</span>(<span class="t-str">"Content-Type"</span>, <span class="t-str">"application/json"</span>);
+                peticion.<span class="t-fn">sendResponseHeaders</span>(autorizado ? <span class="t-num">200</span> : <span class="t-num">403</span>, cuerpo.length);
+                peticion.<span class="t-fn">getResponseBody</span>().<span class="t-fn">write</span>(cuerpo);
+                peticion.<span class="t-fn">close</span>();
+            });
+            servidor.<span class="t-fn">start</span>();
+            <span class="t-kw">return</span> servidor;
+        } <span class="t-kw">catch</span> (<span class="t-typ">IOException</span> e) {
+            <span class="t-kw">throw</span> <span class="t-kw">new</span> <span class="t-typ">IllegalStateException</span>(e);
+        }
+    }
+
+    <span class="t-ann">@DynamicPropertySource</span>
+    <span class="t-kw">static</span> <span class="t-kw">void</span> <span class="t-fn">propiedades</span>(<span class="t-typ">DynamicPropertyRegistry</span> registro) {
+        registro.<span class="t-fn">add</span>(<span class="t-str">"n8n.url"</span>, () -&gt; <span class="t-str">"http://127.0.0.1:"</span> + <span class="t-typ">N8N</span>.<span class="t-fn">getAddress</span>().<span class="t-fn">getPort</span>() + <span class="t-str">"/webhook/rag"</span>);
+        registro.<span class="t-fn">add</span>(<span class="t-str">"n8n.api-key"</span>, () -&gt; <span class="t-str">"clave-prueba"</span>);
+    }
+
+    <span class="t-ann">@AfterAll</span>
+    <span class="t-kw">static</span> <span class="t-kw">void</span> <span class="t-fn">apagar</span>() {
+        <span class="t-typ">N8N</span>.<span class="t-fn">stop</span>(<span class="t-num">0</span>);
+    }
+
+    <span class="t-ann">@Test</span>
+    <span class="t-kw">void</span> <span class="t-fn">registraConsultaLaIaYResuelve</span>() <span class="t-kw">throws</span> <span class="t-typ">Exception</span> {
+        <span class="t-kw">var</span> creado = <span class="t-fn">post</span>(<span class="t-str">"/api/incidentes"</span>, <span class="t-str">"{\"titulo\":\"Sin internet\",\"descripcion\":\"No carga nada\"}"</span>);
+        <span class="t-fn">assertThat</span>(creado.<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">201</span>);
+        <span class="t-fn">assertThat</span>(creado.<span class="t-fn">body</span>()).<span class="t-fn">contains</span>(<span class="t-str">"\"estado\":\"ABIERTO\""</span>);
+
+        <span class="t-kw">var</span> sugerencia = <span class="t-fn">post</span>(<span class="t-str">"/api/incidentes/1/asistente"</span>, <span class="t-str">"{}"</span>);
+        <span class="t-fn">assertThat</span>(sugerencia.<span class="t-fn">body</span>()).<span class="t-fn">contains</span>(<span class="t-str">"Reinicia el router"</span>);
+
+        <span class="t-kw">var</span> resuelto = <span class="t-fn">post</span>(<span class="t-str">"/api/incidentes/1/resolver"</span>, <span class="t-str">"{\"solucion\":\"Reinicia el router\",\"origen\":\"IA\"}"</span>);
+        <span class="t-fn">assertThat</span>(resuelto.<span class="t-fn">body</span>()).<span class="t-fn">contains</span>(<span class="t-str">"\"estado\":\"RESUELTO\""</span>);
+
+        <span class="t-fn">assertThat</span>(<span class="t-fn">post</span>(<span class="t-str">"/api/incidentes/1/asistente"</span>, <span class="t-str">"{}"</span>).<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">409</span>);
+        <span class="t-fn">assertThat</span>(<span class="t-fn">post</span>(<span class="t-str">"/api/incidentes/99/asistente"</span>, <span class="t-str">"{}"</span>).<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">404</span>);
+        <span class="t-fn">assertThat</span>(<span class="t-fn">post</span>(<span class="t-str">"/api/incidentes"</span>, <span class="t-str">"{\"titulo\":\"\"}"</span>).<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">400</span>);
+    }
+
+    <span class="t-ann">@Test</span>
+    <span class="t-kw">void</span> <span class="t-fn">soloElFrontendPuedeLlamarDesdeElNavegador</span>() <span class="t-kw">throws</span> <span class="t-typ">Exception</span> {
+        <span class="t-fn">assertThat</span>(<span class="t-fn">listarDesde</span>(<span class="t-str">"http://localhost:9192"</span>).<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">200</span>);
+        <span class="t-fn">assertThat</span>(<span class="t-fn">listarDesde</span>(<span class="t-str">"http://otro-sitio.example"</span>).<span class="t-fn">statusCode</span>()).<span class="t-fn">isEqualTo</span>(<span class="t-num">403</span>);
+    }
+
+    <span class="t-kw">private</span> <span class="t-typ">HttpResponse</span>&lt;<span class="t-typ">String</span>&gt; <span class="t-fn">listarDesde</span>(<span class="t-typ">String</span> origen) <span class="t-kw">throws</span> <span class="t-typ">Exception</span> {
+        <span class="t-kw">var</span> peticion = <span class="t-typ">HttpRequest</span>.<span class="t-fn">newBuilder</span>(<span class="t-typ">URI</span>.<span class="t-fn">create</span>(<span class="t-str">"http://localhost:"</span> + puerto + <span class="t-str">"/api/incidentes"</span>))
+                .<span class="t-fn">header</span>(<span class="t-str">"Origin"</span>, origen)
+                .<span class="t-fn">build</span>();
+        <span class="t-kw">return</span> <span class="t-typ">HttpClient</span>.<span class="t-fn">newHttpClient</span>().<span class="t-fn">send</span>(peticion, <span class="t-typ">HttpResponse</span>.<span class="t-typ">BodyHandlers</span>.<span class="t-fn">ofString</span>());
+    }
+
+    <span class="t-kw">private</span> <span class="t-typ">HttpResponse</span>&lt;<span class="t-typ">String</span>&gt; <span class="t-fn">post</span>(<span class="t-typ">String</span> ruta, <span class="t-typ">String</span> json) <span class="t-kw">throws</span> <span class="t-typ">Exception</span> {
+        <span class="t-kw">var</span> peticion = <span class="t-typ">HttpRequest</span>.<span class="t-fn">newBuilder</span>(<span class="t-typ">URI</span>.<span class="t-fn">create</span>(<span class="t-str">"http://localhost:"</span> + puerto + ruta))
+                .<span class="t-fn">header</span>(<span class="t-str">"Content-Type"</span>, <span class="t-str">"application/json"</span>)
+                .<span class="t-typ">POST</span>(<span class="t-typ">HttpRequest</span>.<span class="t-typ">BodyPublishers</span>.<span class="t-fn">ofString</span>(json))
+                .<span class="t-fn">build</span>();
+        <span class="t-kw">return</span> <span class="t-typ">HttpClient</span>.<span class="t-fn">newHttpClient</span>().<span class="t-fn">send</span>(peticion, <span class="t-typ">HttpResponse</span>.<span class="t-typ">BodyHandlers</span>.<span class="t-fn">ofString</span>());
+    }
+}</code></pre></details><p class="accion">Abre <code>http://localhost:9192</code>:</p><ol><li>Pregunta: <i>¿Cuál es el horario de atención?</i></li><li>Registra un incidente.</li><li>Pulsa <b>Pedir solución a la IA</b>.</li><li>Pulsa <b>Sí, se solucionó</b>.</li></ol><div class="nota">📚 La IA solo sabe lo que está indexado en Qdrant. Si responde <i>“No encontré información suficiente”</i>, funciona bien: falta ese documento. En ese caso pulsa <b>No, sigue el problema</b>.</div><div class="ver">✅ <b>Debes ver:</b> el incidente pasa a <b>RESUELTO</b> con la solución de origen IA.</div><label class="hecho"><input type="checkbox" data-paso="7"> Paso 7 hecho</label></div></section>
+<h2 class="titulo">Extras</h2>
+<details class="extra" id="problemas"><summary>🚑 Algo falló</summary><div class="tabla"><table><tr><th>Síntoma</th><th>Causa</th><th>Solución</th></tr><tr><td><i>No hay conexión con el backend</i></td><td>Backend apagado o <code>config.js</code> apunta a otro puerto</td><td>Arranca el backend y revisa <code>frontend/js/config.js</code>.</td></tr><tr><td>El navegador muestra un error de <i>CORS</i></td><td>Abriste la web desde otro puerto o dirección</td><td>Usa <code>http://localhost:9192</code> o cambia <code>CORS_ORIGENES</code>.</td></tr><tr><td>El asistente no está disponible (502)</td><td>n8n apagado o workflow sin publicar</td><td>Arranca n8n, pulsa <b>Publish</b> y prueba el curl del paso 1. El detalle sale en la consola del backend.</td></tr><tr><td>404 <code>webhook "POST rag" is not registered</code></td><td>Usas la URL de prueba sin estar escuchando, o no publicaste</td><td>Usa <code>/webhook/rag</code>.</td></tr><tr><td>403 <code>Authorization data is wrong!</code></td><td>La clave o el nombre de la cabecera no coinciden</td><td>Revisa la credencial <i>Header Auth</i> y <code>N8N_API_KEY</code>.</td></tr><tr><td><code>Port 9191 was already in use</code></td><td>Otro programa usa el puerto</td><td><code>PUERTO=9292 ./mvnw spring-boot:run</code></td></tr><tr><td>La respuesta tarda mucho</td><td>El modelo corre en CPU</td><td>Espera: el backend aguanta 120 segundos.</td></tr></table></div></details>
+<details class="extra"><summary>✅ Cuestionario</summary><div class="quiz"><p><b>1. ¿Qué capa decide que un incidente resuelto no se puede volver a resolver?</b></p><button type="button" data-ok="0">Presentación</button><button type="button" data-ok="1">Negocio</button><button type="button" data-ok="0">Persistencia</button><div class="resp" aria-live="polite"></div></div><div class="quiz"><p><b>2. ¿Quién llama a n8n?</b></p><button type="button" data-ok="0">El navegador</button><button type="button" data-ok="0">El controlador directamente</button><button type="button" data-ok="1">ClienteRag, a petición del negocio</button><div class="resp" aria-live="polite"></div></div><div class="quiz"><p><b>3. ¿Por qué el navegador no llama a n8n directamente?</b></p><button type="button" data-ok="1">La clave quedaría a la vista de cualquiera</button><button type="button" data-ok="0">JavaScript no puede hacer POST</button><button type="button" data-ok="0">n8n solo entiende Java</button><div class="resp" aria-live="polite"></div></div><div class="quiz"><p><b>4. ¿Cuándo responde /webhook-test/rag?</b></p><button type="button" data-ok="0">Siempre</button><button type="button" data-ok="1">Solo mientras n8n está escuchando una prueba</button><button type="button" data-ok="0">Solo de noche</button><div class="resp" aria-live="polite"></div></div></details>
+</main>
+<script>
+const CLAVE = 'guia-soporte-simple';
+const casillas = [...document.querySelectorAll('[data-paso]')];
+let hechos = [];
+try { hechos = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
+function avance() {
+  const listos = casillas.filter(c => c.checked);
+  casillas.forEach(c => {
+    c.closest('.paso').classList.toggle('listo', c.checked);
+    document.querySelector(`nav a[data-n="${c.dataset.paso}"]`).classList.toggle('listo', c.checked);
+  });
+  document.querySelector('#avance').style.width = 100 * listos.length / casillas.length + '%';
+  document.querySelector('#cuenta').textContent = `${listos.length} de ${casillas.length} pasos hechos`;
+  try { localStorage.setItem(CLAVE, JSON.stringify(listos.map(c => c.dataset.paso))); } catch (e) {}
+}
+casillas.forEach(c => { c.checked = hechos.includes(c.dataset.paso); c.onchange = avance; });
+avance();
+
+function mostrar(paso, abrir) {
+  paso.querySelector('.cuerpo').hidden = !abrir;
+  const b = paso.querySelector('.ver-btn');
+  b.textContent = abrir ? '🙈 Ocultar' : '👁 Mostrar';
+  b.setAttribute('aria-expanded', abrir);
+}
+document.querySelectorAll('.paso').forEach(p => p.querySelector('h2').onclick = () => mostrar(p, p.querySelector('.cuerpo').hidden));
+document.querySelectorAll('nav a[data-n]').forEach(a => a.addEventListener('click', () => mostrar(document.querySelector(a.hash), true)));
+
+document.querySelectorAll('pre').forEach(pre => {
+  const caja = document.createElement('div');
+  caja.className = 'codigo';
+  pre.replaceWith(caja);
+  const b = document.createElement('button');
+  b.className = 'copiar';
+  b.textContent = 'Copiar';
+  b.onclick = () => navigator.clipboard.writeText(pre.textContent).then(
+    () => b.textContent = '¡Copiado!', () => b.textContent = 'Selecciona y copia');
+  b.onmouseleave = () => b.textContent = 'Copiar';
+  caja.append(pre, b);
+});
+
+document.querySelectorAll('.quiz button').forEach(b => b.onclick = () =>
+  b.parentElement.querySelector('.resp').textContent = b.dataset.ok === '1' ? '✅ Correcto' : '❌ Prueba otra vez');
+</script>
+</body>
+</html>

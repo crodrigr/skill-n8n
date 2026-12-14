@@ -1,0 +1,105 @@
+.contenedor {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.saltar {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--superficie);
+  padding: .5rem 1rem;
+  z-index: 100;
+}
+.saltar:focus { left: .5rem; top: .5rem; }
+
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--superficie);
+  color: var(--texto);
+  border-bottom: 1px solid var(--borde);
+}
+.cabecera__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.marca { display: inline-flex; align-items: center; gap: .6rem; color: var(--texto); font-weight: 700; font-size: 1.15rem; letter-spacing: .01em; text-decoration: none; }
+.marca::before { content: ""; width: .75rem; height: .75rem; border-radius: 3px; background: linear-gradient(135deg, var(--primario), #b392f0); box-shadow: 0 0 12px rgba(108, 176, 255, .7); }
+.marca:hover { color: var(--texto); text-decoration: underline; }
+
+.menu-boton {
+  display: none;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  background: transparent;
+  color: var(--texto);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font: inherit;
+  cursor: pointer;
+}
+
+.menu { display: flex; gap: .25rem; }
+.menu a {
+  color: var(--texto-suave);
+  font-weight: 500;
+  text-decoration: none;
+  padding: .6rem .9rem;
+  border-radius: var(--radio);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.menu a:hover { background: var(--superficie-alta); color: var(--texto); }
+.menu a[aria-current="page"] { background: var(--primario-tenue); color: var(--primario-oscuro); font-weight: 600; }
+
+.barra-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.barra-titulo h1 { margin: 0; }
+
+.rejilla-form { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .75rem 1rem;
+  align-items: end;
+  padding: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+  margin-bottom: 1rem;
+}
+.filtros__acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+/* El párrafo de error vacío no debe ocupar sitio: desalineaba los botones respecto a los controles. */
+.filtros .campo__error { margin: 0; }
+.filtros .campo__error:empty { display: none; }
+
+@media (max-width: 639px) {
+  .menu-boton { display: inline-flex; align-items: center; }
+  .menu { display: none; flex-direction: column; width: 100%; }
+  .menu.abierto { display: flex; }
+  .menu a { width: 100%; }
+  h1 { font-size: 1.35rem; }
+}
+
+@media (min-width: 1024px) {
+  .rejilla-form--dos { grid-template-columns: 1fr 1fr; }
+  .rejilla-form--dos .ancho-completo { grid-column: 1 / -1; }
+}
+
+main.contenedor { padding-top: 1.75rem; padding-bottom: 3rem; }

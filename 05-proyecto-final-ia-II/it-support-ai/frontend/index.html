@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#161b22">
+  <title>Soporte TI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161b22'/%3E%3Cpath d='M9 17l5 5 9-11' fill='none' stroke='%236cb0ff' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <a class="saltar" href="#app">Saltar al contenido</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera__barra">
+      <a class="marca" href="#/incidentes">Soporte TI</a>
+      <button type="button" class="menu-boton" id="menu-boton" aria-expanded="false" aria-controls="menu-principal">Menú</button>
+      <nav id="menu-principal" class="menu" aria-label="Principal">
+        <a href="#/incidentes" data-seccion="incidentes">Incidentes</a>
+        <a href="#/articulos" data-seccion="articulos">Artículos</a>
+        <a href="#/categorias" data-seccion="categorias">Categorías</a>
+      </nav>
+    </div>
+  </header>
+  <main id="app" class="contenedor" tabindex="-1"></main>
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+  <noscript><p class="contenedor">Esta aplicación necesita JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
